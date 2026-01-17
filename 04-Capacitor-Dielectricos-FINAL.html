@@ -1,0 +1,663 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Capacitor de Placas Paralelas</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;700&family=Outfit:wght@300;500;700&display=swap');
+        
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        
+        :root {
+            --bg: #0a0a0f;
+            --panel: rgba(18, 18, 26, 0.95);
+            --positive: #ff6b6b;
+            --negative: #4ecdc4;
+            --field: #ffd93d;
+            --dielectric: #22c55e;
+            --induced-neg: #67e8f9;
+            --induced-pos: #86efac;
+            --text: #e8e8e8;
+            --text2: #888;
+            --border: rgba(255,255,255,0.1);
+        }
+        
+        body {
+            font-family: 'Outfit', sans-serif;
+            background: var(--bg);
+            color: var(--text);
+            overflow: hidden;
+            height: 100vh;
+        }
+        
+        #canvas { display: block; }
+        
+        #control-panel {
+            position: fixed;
+            top: 20px; left: 20px;
+            width: 280px;
+            background: var(--panel);
+            border: 1px solid var(--border);
+            border-radius: 16px;
+            padding: 18px;
+            z-index: 100;
+            backdrop-filter: blur(20px);
+        }
+        
+        .panel-header {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            margin-bottom: 14px;
+            padding-bottom: 12px;
+            border-bottom: 1px solid var(--border);
+        }
+        
+        .panel-icon {
+            width: 36px; height: 36px;
+            background: linear-gradient(135deg, var(--positive), var(--negative));
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 16px;
+        }
+        
+        .panel-title { font-size: 16px; font-weight: 700; }
+        .panel-subtitle { font-size: 10px; color: var(--text2); font-family: 'JetBrains Mono', monospace; }
+        
+        .section-label {
+            font-size: 10px;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            color: var(--field);
+            margin: 12px 0 6px;
+            font-weight: 600;
+        }
+        
+        .slider-container { margin: 8px 0; }
+        
+        .slider-header {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 4px;
+            font-size: 12px;
+        }
+        
+        .slider-value {
+            font-family: 'JetBrains Mono', monospace;
+            color: var(--field);
+            font-size: 11px;
+        }
+        
+        input[type="range"] {
+            width: 100%;
+            height: 5px;
+            -webkit-appearance: none;
+            background: var(--border);
+            border-radius: 3px;
+        }
+        
+        input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            width: 14px; height: 14px;
+            background: var(--field);
+            border-radius: 50%;
+            cursor: pointer;
+        }
+        
+        .dielectric-box {
+            margin-top: 14px;
+            padding: 12px;
+            background: rgba(34, 197, 94, 0.1);
+            border: 1px solid rgba(34, 197, 94, 0.3);
+            border-radius: 10px;
+        }
+        
+        .dielectric-title {
+            font-size: 12px;
+            font-weight: 600;
+            color: var(--dielectric);
+            margin-bottom: 10px;
+        }
+        
+        #calc-panel {
+            position: fixed;
+            top: 20px; right: 20px;
+            background: var(--panel);
+            border: 1px solid var(--border);
+            border-radius: 16px;
+            padding: 16px;
+            z-index: 100;
+            backdrop-filter: blur(20px);
+            min-width: 220px;
+        }
+        
+        .calc-title {
+            font-size: 13px;
+            font-weight: 600;
+            margin-bottom: 12px;
+            padding-bottom: 8px;
+            border-bottom: 1px solid var(--border);
+        }
+        
+        .calc-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 6px;
+            font-size: 11px;
+        }
+        
+        .calc-value {
+            font-family: 'JetBrains Mono', monospace;
+            font-weight: 600;
+            font-size: 12px;
+        }
+        
+        .calc-value.field { color: var(--field); }
+        .calc-value.pos { color: var(--positive); }
+        .calc-value.diel { color: var(--dielectric); }
+        
+        .info-box {
+            margin-top: 12px;
+            padding: 10px;
+            background: rgba(255, 217, 61, 0.1);
+            border: 1px solid rgba(255, 217, 61, 0.3);
+            border-radius: 8px;
+            font-size: 11px;
+            line-height: 1.5;
+        }
+        
+        .info-box.diel {
+            background: rgba(34, 197, 94, 0.1);
+            border-color: rgba(34, 197, 94, 0.3);
+        }
+        
+        #credits {
+            position: fixed;
+            bottom: 15px;
+            left: 50%;
+            transform: translateX(-50%);
+            text-align: center;
+            z-index: 50;
+        }
+        
+        .credits-institution {
+            font-family: 'Outfit', sans-serif;
+            font-weight: 700;
+            font-size: 14px;
+            color: rgba(255, 255, 255, 0.6);
+            letter-spacing: 2px;
+        }
+        
+        .credits-authors {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 10px;
+            color: rgba(255, 255, 255, 0.4);
+        }
+    </style>
+</head>
+<body>
+    <canvas id="canvas"></canvas>
+    
+    <div id="control-panel">
+        <div class="panel-header">
+            <div class="panel-icon">⊟</div>
+            <div>
+                <div class="panel-title">Capacitor</div>
+                <div class="panel-subtitle">C = ε₀κA/d</div>
+            </div>
+        </div>
+        
+        <div class="section-label">Voltaje V → afecta E y Q</div>
+        <div class="slider-container">
+            <div class="slider-header">
+                <span>Voltaje</span>
+                <span class="slider-value" id="v-val">100 V</span>
+            </div>
+            <input type="range" id="v-slider" min="20" max="400" step="20" value="100" oninput="update()">
+        </div>
+        
+        <div class="section-label">Separación d → afecta E y C</div>
+        <div class="slider-container">
+            <div class="slider-header">
+                <span>Separación</span>
+                <span class="slider-value" id="d-val">5 mm</span>
+            </div>
+            <input type="range" id="d-slider" min="2" max="15" step="1" value="5" oninput="update()">
+        </div>
+        
+        <div class="section-label">Área A → afecta C y Q</div>
+        <div class="slider-container">
+            <div class="slider-header">
+                <span>Área</span>
+                <span class="slider-value" id="a-val">100 cm²</span>
+            </div>
+            <input type="range" id="a-slider" min="50" max="200" step="25" value="100" oninput="update()">
+        </div>
+        
+        <div class="dielectric-box">
+            <div class="dielectric-title">🧊 Dieléctrico</div>
+            
+            <div class="slider-container">
+                <div class="slider-header">
+                    <span>Inserción</span>
+                    <span class="slider-value" id="ins-val">0%</span>
+                </div>
+                <input type="range" id="ins-slider" min="0" max="100" step="10" value="0" oninput="update()">
+            </div>
+            
+            <div class="slider-container">
+                <div class="slider-header">
+                    <span>Constante κ</span>
+                    <span class="slider-value" id="k-val">1.0</span>
+                </div>
+                <input type="range" id="k-slider" min="1" max="10" step="0.5" value="1" oninput="update()">
+            </div>
+        </div>
+    </div>
+    
+    <div id="calc-panel">
+        <div class="calc-title">📊 Resultados</div>
+        
+        <div class="calc-row">
+            <span>Campo E₀ (vacío):</span>
+            <span class="calc-value field" id="c-E0">20 kV/m</span>
+        </div>
+        <div class="calc-row">
+            <span>Campo E (diel.):</span>
+            <span class="calc-value diel" id="c-E">20 kV/m</span>
+        </div>
+        <div class="calc-row">
+            <span>Capacitancia C:</span>
+            <span class="calc-value field" id="c-C">17.7 pF</span>
+        </div>
+        <div class="calc-row">
+            <span>Carga Q:</span>
+            <span class="calc-value pos" id="c-Q">1.77 nC</span>
+        </div>
+        <div class="calc-row">
+            <span>σ (placas):</span>
+            <span class="calc-value" id="c-sigma">17.7 μC/m²</span>
+        </div>
+        <div class="calc-row">
+            <span>σᵢ (inducida):</span>
+            <span class="calc-value diel" id="c-sigmai">0</span>
+        </div>
+        
+        <div class="info-box" id="info-box">
+            <strong>Sin dieléctrico</strong><br>
+            E = V/d constante entre placas
+        </div>
+    </div>
+    
+    <div id="credits">
+        <div class="credits-institution">FI-UADY</div>
+        <div class="credits-authors">R.A. Medina-Esquivel, A. Tapia y M.A. Zambrano-Arjona</div>
+    </div>
+
+    <script>
+        const canvas = document.getElementById('canvas');
+        const ctx = canvas.getContext('2d');
+        
+        const epsilon0 = 8.854e-12;
+        
+        let V = 100, d = 5, A = 100, ins = 0, kappa = 1;
+        let centerX, centerY;
+        
+        function init() {
+            resize();
+            window.addEventListener('resize', resize);
+            update();
+        }
+        
+        function resize() {
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight;
+            centerX = canvas.width / 2;
+            centerY = canvas.height / 2;
+            draw();
+        }
+        
+        function update() {
+            V = +document.getElementById('v-slider').value;
+            d = +document.getElementById('d-slider').value;
+            A = +document.getElementById('a-slider').value;
+            ins = +document.getElementById('ins-slider').value;
+            kappa = +document.getElementById('k-slider').value;
+            
+            document.getElementById('v-val').textContent = V + ' V';
+            document.getElementById('d-val').textContent = d + ' mm';
+            document.getElementById('a-val').textContent = A + ' cm²';
+            document.getElementById('ins-val').textContent = ins + '%';
+            document.getElementById('k-val').textContent = kappa.toFixed(1);
+            
+            draw();
+            calc();
+        }
+        
+        function draw() {
+            ctx.fillStyle = '#0a0a0f';
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+            
+            // Dimensiones del capacitor
+            const plateH = Math.min(canvas.height * 0.65, 500);
+            const plateW = 25;
+            const sep = 120 + d * 15; // Separación visual
+            
+            const leftX = centerX - sep/2;
+            const rightX = centerX + sep/2;
+            const topY = centerY - plateH/2;
+            const botY = centerY + plateH/2;
+            
+            // ===== DIELÉCTRICO =====
+            if (ins > 0 && kappa > 1) {
+                const dielH = plateH * (ins / 100);
+                const dielTop = botY - dielH;
+                
+                // Fondo del dieléctrico
+                ctx.fillStyle = 'rgba(34, 197, 94, 0.2)';
+                ctx.fillRect(leftX + plateW, dielTop, sep - plateW * 2, dielH);
+                
+                // Borde
+                ctx.strokeStyle = '#22c55e';
+                ctx.lineWidth = 2;
+                ctx.setLineDash([6, 4]);
+                ctx.strokeRect(leftX + plateW, dielTop, sep - plateW * 2, dielH);
+                ctx.setLineDash([]);
+                
+                // Etiqueta κ
+                ctx.font = 'bold 20px JetBrains Mono';
+                ctx.fillStyle = '#22c55e';
+                ctx.textAlign = 'center';
+                ctx.fillText('κ = ' + kappa.toFixed(1), centerX, dielTop + dielH/2 + 7);
+            }
+            
+            // ===== LÍNEAS DE CAMPO =====
+            // Número de líneas proporcional a V
+            const numLines = Math.floor(4 + V / 50);
+            const lineSpacing = (plateH - 40) / (numLines + 1);
+            
+            const dielH = plateH * (ins / 100);
+            const dielTop = botY - dielH;
+            
+            for (let i = 1; i <= numLines; i++) {
+                const y = topY + 20 + i * lineSpacing;
+                const inDiel = ins > 0 && kappa > 1 && y >= dielTop;
+                
+                // Grosor y opacidad según si está en dieléctrico
+                if (inDiel) {
+                    ctx.strokeStyle = `rgba(255, 217, 61, ${0.3 / Math.sqrt(kappa)})`;
+                    ctx.lineWidth = 2;
+                } else {
+                    ctx.strokeStyle = 'rgba(255, 217, 61, 0.9)';
+                    ctx.lineWidth = 3;
+                }
+                
+                // Línea
+                ctx.beginPath();
+                ctx.moveTo(leftX + plateW + 8, y);
+                ctx.lineTo(rightX - plateW - 8, y);
+                ctx.stroke();
+                
+                // Flechas (3 por línea)
+                const arrowSize = inDiel ? 8 : 12;
+                const alpha = inDiel ? 0.35 / Math.sqrt(kappa) : 0.95;
+                ctx.fillStyle = `rgba(255, 217, 61, ${alpha})`;
+                
+                for (let j = 0; j < 3; j++) {
+                    const ax = leftX + plateW + 50 + j * (sep - plateW * 2 - 100) / 2;
+                    ctx.beginPath();
+                    ctx.moveTo(ax + arrowSize, y);
+                    ctx.lineTo(ax - arrowSize * 0.6, y - arrowSize * 0.5);
+                    ctx.lineTo(ax - arrowSize * 0.6, y + arrowSize * 0.5);
+                    ctx.closePath();
+                    ctx.fill();
+                }
+            }
+            
+            // ===== PLACA POSITIVA (izquierda) =====
+            const gradLeft = ctx.createLinearGradient(leftX, 0, leftX + plateW, 0);
+            gradLeft.addColorStop(0, '#cc4444');
+            gradLeft.addColorStop(1, '#ff6b6b');
+            ctx.fillStyle = gradLeft;
+            ctx.fillRect(leftX, topY, plateW, plateH);
+            
+            ctx.strokeStyle = '#ff9999';
+            ctx.lineWidth = 2;
+            ctx.strokeRect(leftX, topY, plateW, plateH);
+            
+            // ===== PLACA NEGATIVA (derecha) =====
+            const gradRight = ctx.createLinearGradient(rightX - plateW, 0, rightX, 0);
+            gradRight.addColorStop(0, '#4ecdc4');
+            gradRight.addColorStop(1, '#3aa89f');
+            ctx.fillStyle = gradRight;
+            ctx.fillRect(rightX - plateW, topY, plateW, plateH);
+            
+            ctx.strokeStyle = '#7eeee6';
+            ctx.lineWidth = 2;
+            ctx.strokeRect(rightX - plateW, topY, plateW, plateH);
+            
+            // ===== CARGAS EN PLACAS =====
+            // Número proporcional a V (más voltaje = más carga)
+            const numCharges = Math.floor(5 + V / 40);
+            const chargeSpacing = (plateH - 30) / (numCharges + 1);
+            
+            ctx.font = 'bold 24px JetBrains Mono';
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            
+            for (let i = 1; i <= numCharges; i++) {
+                const y = topY + 15 + i * chargeSpacing;
+                
+                // + en placa izquierda
+                ctx.fillStyle = '#fff';
+                ctx.fillText('+', leftX + plateW/2, y);
+                
+                // − en placa derecha
+                ctx.fillText('−', rightX - plateW/2, y);
+            }
+            
+            // ===== CARGAS INDUCIDAS EN DIELÉCTRICO =====
+            if (ins > 0 && kappa > 1) {
+                const dielH = plateH * (ins / 100);
+                const dielTop = botY - dielH;
+                
+                // Número de cargas inducidas proporcional a (1 - 1/κ)
+                const sigmaRatio = 1 - 1/kappa;
+                const numInd = Math.max(2, Math.floor(3 + sigmaRatio * 8));
+                const indSpacing = (dielH - 20) / (numInd + 1);
+                
+                ctx.font = 'bold 20px JetBrains Mono';
+                
+                for (let i = 1; i <= numInd; i++) {
+                    const y = dielTop + 10 + i * indSpacing;
+                    
+                    // −σᵢ cerca de placa + (lado izquierdo del dieléctrico)
+                    ctx.fillStyle = '#67e8f9';
+                    ctx.fillText('−', leftX + plateW + 20, y);
+                    
+                    // +σᵢ cerca de placa − (lado derecho del dieléctrico)
+                    ctx.fillStyle = '#86efac';
+                    ctx.fillText('+', rightX - plateW - 20, y);
+                }
+                
+                // Dipolos de polarización en el centro
+                if (dielH > 80) {
+                    const numDipoles = Math.min(Math.floor(dielH / 50), 6);
+                    const dipSpacing = (dielH - 40) / (numDipoles + 1);
+                    const dipoleLen = 20 + kappa * 3;
+                    
+                    for (let i = 1; i <= numDipoles; i++) {
+                        const y = dielTop + 20 + i * dipSpacing;
+                        const x1 = centerX - dipoleLen/2;
+                        const x2 = centerX + dipoleLen/2;
+                        
+                        // Línea del dipolo
+                        ctx.strokeStyle = 'rgba(255, 255, 255, 0.5)';
+                        ctx.lineWidth = 2;
+                        ctx.beginPath();
+                        ctx.moveTo(x1, y);
+                        ctx.lineTo(x2, y);
+                        ctx.stroke();
+                        
+                        // Extremos
+                        ctx.fillStyle = '#67e8f9';
+                        ctx.beginPath();
+                        ctx.arc(x1, y, 6, 0, Math.PI * 2);
+                        ctx.fill();
+                        
+                        ctx.fillStyle = '#86efac';
+                        ctx.beginPath();
+                        ctx.arc(x2, y, 6, 0, Math.PI * 2);
+                        ctx.fill();
+                        
+                        // Símbolos
+                        ctx.font = 'bold 10px JetBrains Mono';
+                        ctx.fillStyle = '#000';
+                        ctx.fillText('−', x1, y + 1);
+                        ctx.fillText('+', x2, y + 1);
+                    }
+                }
+            }
+            
+            // ===== ETIQUETAS =====
+            ctx.font = 'bold 18px JetBrains Mono';
+            ctx.textAlign = 'center';
+            
+            // +Q
+            ctx.fillStyle = '#ff6b6b';
+            ctx.fillText('+Q', leftX + plateW/2, topY - 25);
+            ctx.font = '14px JetBrains Mono';
+            ctx.fillText('σ', leftX + plateW/2, topY - 8);
+            
+            // −Q
+            ctx.font = 'bold 18px JetBrains Mono';
+            ctx.fillStyle = '#4ecdc4';
+            ctx.fillText('−Q', rightX - plateW/2, topY - 25);
+            ctx.font = '14px JetBrains Mono';
+            ctx.fillText('−σ', rightX - plateW/2, topY - 8);
+            
+            // E⃗
+            ctx.font = 'bold 22px JetBrains Mono';
+            ctx.fillStyle = '#ffd93d';
+            ctx.fillText('E⃗', centerX, topY - 40);
+            
+            // Flecha de E
+            ctx.strokeStyle = '#ffd93d';
+            ctx.lineWidth = 3;
+            ctx.beginPath();
+            ctx.moveTo(centerX - 50, topY - 40);
+            ctx.lineTo(centerX + 50, topY - 40);
+            ctx.stroke();
+            
+            ctx.fillStyle = '#ffd93d';
+            ctx.beginPath();
+            ctx.moveTo(centerX + 50, topY - 40);
+            ctx.lineTo(centerX + 38, topY - 46);
+            ctx.lineTo(centerX + 38, topY - 34);
+            ctx.closePath();
+            ctx.fill();
+            
+            // Separación d
+            ctx.strokeStyle = '#888';
+            ctx.lineWidth = 1.5;
+            ctx.setLineDash([5, 3]);
+            ctx.beginPath();
+            ctx.moveTo(leftX + plateW, botY + 35);
+            ctx.lineTo(rightX - plateW, botY + 35);
+            ctx.stroke();
+            ctx.setLineDash([]);
+            
+            // Marcas
+            ctx.beginPath();
+            ctx.moveTo(leftX + plateW, botY + 28);
+            ctx.lineTo(leftX + plateW, botY + 42);
+            ctx.moveTo(rightX - plateW, botY + 28);
+            ctx.lineTo(rightX - plateW, botY + 42);
+            ctx.stroke();
+            
+            ctx.font = '14px JetBrains Mono';
+            ctx.fillStyle = '#888';
+            ctx.fillText('d = ' + d + ' mm', centerX, botY + 55);
+            
+            // Etiquetas de cargas inducidas
+            if (ins > 0 && kappa > 1) {
+                ctx.font = '12px JetBrains Mono';
+                ctx.fillStyle = '#67e8f9';
+                ctx.textAlign = 'left';
+                ctx.fillText('−σᵢ', leftX + plateW + 5, botY + 25);
+                
+                ctx.fillStyle = '#86efac';
+                ctx.textAlign = 'right';
+                ctx.fillText('+σᵢ', rightX - plateW - 5, botY + 25);
+            }
+        }
+        
+        function calc() {
+            const A_m2 = A * 1e-4;
+            const d_m = d * 1e-3;
+            const f = ins / 100;
+            
+            const C0 = epsilon0 * A_m2 / d_m;
+            const C_diel = epsilon0 * kappa * A_m2 / d_m;
+            const C_eff = C0 * (1 - f) + C_diel * f;
+            
+            const E0 = V / d_m;
+            const E_diel = E0 / kappa;
+            
+            const Q = C_eff * V;
+            const sigma = Q / A_m2;
+            const sigma_i = epsilon0 * E0 * (1 - 1/kappa) * f;
+            
+            document.getElementById('c-E0').textContent = fmtE(E0);
+            document.getElementById('c-E').textContent = fmtE(ins > 0 ? E_diel : E0);
+            document.getElementById('c-C').textContent = fmtC(C_eff);
+            document.getElementById('c-Q').textContent = fmtQ(Q);
+            document.getElementById('c-sigma').textContent = fmtSigma(sigma);
+            document.getElementById('c-sigmai').textContent = ins > 0 ? fmtSigma(sigma_i) : '0';
+            
+            const box = document.getElementById('info-box');
+            if (ins === 0 || kappa <= 1) {
+                box.className = 'info-box';
+                box.innerHTML = `<strong>Sin dieléctrico</strong><br>
+                    E = V/d uniforme<br>
+                    C = ε₀A/d`;
+            } else {
+                box.className = 'info-box diel';
+                box.innerHTML = `<strong>Con dieléctrico (κ=${kappa.toFixed(1)})</strong><br>
+                    E dentro = E₀/κ (reducido)<br>
+                    C aumenta ×${(C_eff/C0).toFixed(2)}<br>
+                    σᵢ = σ(1 − 1/κ)`;
+            }
+        }
+        
+        function fmtE(E) {
+            if (E >= 1e6) return (E/1e6).toFixed(1) + ' MV/m';
+            if (E >= 1e3) return (E/1e3).toFixed(1) + ' kV/m';
+            return E.toFixed(0) + ' V/m';
+        }
+        
+        function fmtC(C) {
+            if (C >= 1e-9) return (C*1e9).toFixed(2) + ' nF';
+            return (C*1e12).toFixed(2) + ' pF';
+        }
+        
+        function fmtQ(Q) {
+            if (Q >= 1e-6) return (Q*1e6).toFixed(2) + ' μC';
+            if (Q >= 1e-9) return (Q*1e9).toFixed(2) + ' nC';
+            return (Q*1e12).toFixed(2) + ' pC';
+        }
+        
+        function fmtSigma(s) {
+            if (Math.abs(s) >= 1e-6) return (s*1e6).toFixed(2) + ' μC/m²';
+            if (Math.abs(s) >= 1e-9) return (s*1e9).toFixed(2) + ' nC/m²';
+            return (s*1e12).toFixed(2) + ' pC/m²';
+        }
+        
+        init();
+    </script>
+</body>
+</html>

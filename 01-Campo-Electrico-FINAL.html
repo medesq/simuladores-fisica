@@ -1,0 +1,730 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Campo Eléctrico - Simulador Interactivo</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;700&family=Outfit:wght@300;500;700&display=swap');
+        
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        
+        :root {
+            --bg: #0a0a0f;
+            --panel: rgba(18, 18, 26, 0.95);
+            --positive: #ff6b6b;
+            --negative: #4ecdc4;
+            --field: #ffd93d;
+            --lines: #00ff88;
+            --text: #e8e8e8;
+            --text2: #888;
+            --border: rgba(255,255,255,0.1);
+        }
+        
+        body {
+            font-family: 'Outfit', sans-serif;
+            background: var(--bg);
+            color: var(--text);
+            overflow: hidden;
+            height: 100vh;
+        }
+        
+        #canvas { display: block; cursor: crosshair; }
+        
+        #control-panel {
+            position: fixed;
+            top: 20px; left: 20px;
+            width: 280px;
+            background: var(--panel);
+            border: 1px solid var(--border);
+            border-radius: 16px;
+            padding: 20px;
+            z-index: 100;
+            backdrop-filter: blur(20px);
+        }
+        
+        .panel-header {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            margin-bottom: 20px;
+            padding-bottom: 16px;
+            border-bottom: 1px solid var(--border);
+        }
+        
+        .panel-icon {
+            width: 40px; height: 40px;
+            background: linear-gradient(135deg, var(--positive), var(--negative));
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 20px;
+        }
+        
+        .panel-title { font-size: 18px; font-weight: 700; }
+        .panel-subtitle { font-size: 12px; color: var(--text2); font-family: 'JetBrains Mono', monospace; }
+        
+        .section-label {
+            font-size: 11px;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            color: var(--text2);
+            margin: 16px 0 10px;
+        }
+        
+        .charge-buttons { display: flex; gap: 10px; }
+        
+        .charge-btn {
+            flex: 1;
+            padding: 12px;
+            border: 2px solid var(--border);
+            border-radius: 10px;
+            background: transparent;
+            color: var(--text);
+            cursor: pointer;
+            transition: all 0.2s;
+            font-family: 'Outfit', sans-serif;
+            font-size: 14px;
+        }
+        
+        .charge-btn.positive:hover, .charge-btn.positive.active {
+            border-color: var(--positive);
+            background: rgba(255, 107, 107, 0.15);
+            color: var(--positive);
+        }
+        
+        .charge-btn.negative:hover, .charge-btn.negative.active {
+            border-color: var(--negative);
+            background: rgba(78, 205, 196, 0.15);
+            color: var(--negative);
+        }
+        
+        .slider-container { margin: 12px 0; }
+        
+        .slider-header {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 8px;
+            font-size: 13px;
+        }
+        
+        .slider-value {
+            font-family: 'JetBrains Mono', monospace;
+            color: var(--field);
+        }
+        
+        input[type="range"] {
+            width: 100%;
+            height: 6px;
+            -webkit-appearance: none;
+            background: var(--border);
+            border-radius: 3px;
+        }
+        
+        input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            width: 18px; height: 18px;
+            background: var(--field);
+            border-radius: 50%;
+            cursor: pointer;
+        }
+        
+        .toggle-group { margin-top: 16px; }
+        
+        .toggle-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 10px 0;
+            border-bottom: 1px solid var(--border);
+            cursor: pointer;
+        }
+        
+        .toggle-switch {
+            width: 44px; height: 24px;
+            background: var(--border);
+            border-radius: 12px;
+            position: relative;
+            transition: background 0.3s;
+        }
+        
+        .toggle-switch::after {
+            content: '';
+            position: absolute;
+            width: 18px; height: 18px;
+            background: white;
+            border-radius: 50%;
+            top: 3px; left: 3px;
+            transition: transform 0.3s;
+        }
+        
+        .toggle-switch.active { background: var(--lines); }
+        .toggle-switch.active::after { transform: translateX(20px); }
+        
+        .clear-btn {
+            width: 100%;
+            margin-top: 16px;
+            padding: 12px;
+            background: rgba(239, 68, 68, 0.15);
+            border: 1px solid rgba(239, 68, 68, 0.3);
+            border-radius: 10px;
+            color: #ef4444;
+            cursor: pointer;
+            font-family: 'Outfit', sans-serif;
+            font-size: 14px;
+            transition: all 0.2s;
+        }
+        
+        .clear-btn:hover { background: rgba(239, 68, 68, 0.25); }
+        
+        #info-panel {
+            position: fixed;
+            bottom: 20px; left: 20px;
+            background: var(--panel);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 14px 18px;
+            backdrop-filter: blur(20px);
+            font-size: 13px;
+        }
+        
+        .info-row { display: flex; gap: 20px; }
+        .info-item span:first-child { color: var(--text2); margin-right: 6px; }
+        .info-item span:last-child { font-family: 'JetBrains Mono', monospace; }
+        
+        #instructions {
+            position: fixed;
+            bottom: 20px; right: 20px;
+            background: var(--panel);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 14px 18px;
+            backdrop-filter: blur(20px);
+            font-size: 13px;
+            color: var(--text2);
+        }
+        
+        .formula-box {
+            background: rgba(255, 217, 61, 0.1);
+            border: 1px solid rgba(255, 217, 61, 0.3);
+            border-radius: 8px;
+            padding: 10px;
+            margin-top: 12px;
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 13px;
+            text-align: center;
+            color: var(--field);
+        }
+        
+        #credits {
+            position: fixed;
+            bottom: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            text-align: center;
+            z-index: 50;
+        }
+        
+        .credits-institution {
+            font-family: 'Outfit', sans-serif;
+            font-weight: 700;
+            font-size: 14px;
+            color: rgba(255, 255, 255, 0.6);
+            letter-spacing: 2px;
+        }
+        
+        .credits-authors {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 10px;
+            color: rgba(255, 255, 255, 0.4);
+        }
+    </style>
+</head>
+<body>
+    <canvas id="canvas"></canvas>
+    
+    <div id="control-panel">
+        <div class="panel-header">
+            <div class="panel-icon">⚡</div>
+            <div>
+                <div class="panel-title">Campo Eléctrico</div>
+                <div class="panel-subtitle">E⃗ = kq/r² r̂</div>
+            </div>
+        </div>
+        
+        <div class="section-label">Tipo de Carga</div>
+        <div class="charge-buttons">
+            <button class="charge-btn positive active" id="btn-positive" onclick="setChargeType(1)">+ Positiva</button>
+            <button class="charge-btn negative" id="btn-negative" onclick="setChargeType(-1)">− Negativa</button>
+        </div>
+        
+        <div class="slider-container">
+            <div class="slider-header">
+                <span>Magnitud</span>
+                <span class="slider-value" id="charge-value">1.0 μC</span>
+            </div>
+            <input type="range" id="charge-slider" min="0.5" max="3" step="0.5" value="1" oninput="updateChargeValue()">
+        </div>
+        
+        <div class="slider-container">
+            <div class="slider-header">
+                <span>Líneas por carga</span>
+                <span class="slider-value" id="lines-value">12</span>
+            </div>
+            <input type="range" id="lines-slider" min="6" max="24" step="2" value="12" oninput="updateLinesCount()">
+        </div>
+        
+        <div class="toggle-group">
+            <div class="section-label">Visualización</div>
+            <div class="toggle-item" onclick="toggleVectors()">
+                <span>Vectores E⃗</span>
+                <div class="toggle-switch active" id="toggle-vectors"></div>
+            </div>
+            <div class="toggle-item" onclick="toggleFieldLines()">
+                <span>Líneas de campo</span>
+                <div class="toggle-switch active" id="toggle-lines"></div>
+            </div>
+        </div>
+        
+        <button class="clear-btn" onclick="clearCharges()">🗑️ Limpiar todo</button>
+        
+        <div class="formula-box">E⃗ = Σ kqᵢ/rᵢ² r̂ᵢ</div>
+    </div>
+    
+    <div id="info-panel">
+        <div class="info-row">
+            <div class="info-item">
+                <span>Cargas:</span>
+                <span id="num-charges">0</span>
+            </div>
+            <div class="info-item">
+                <span>Q neta:</span>
+                <span id="net-charge">0 μC</span>
+            </div>
+        </div>
+    </div>
+    
+    <div id="instructions">
+        <strong>Clic</strong> = agregar carga<br>
+        <strong>Clic derecho</strong> = eliminar
+    </div>
+    
+    <div id="credits">
+        <div class="credits-institution">FI-UADY</div>
+        <div class="credits-authors">R.A. Medina-Esquivel, A. Tapia y M.A. Zambrano-Arjona</div>
+    </div>
+
+    <script>
+        const canvas = document.getElementById('canvas');
+        const ctx = canvas.getContext('2d');
+        
+        const K = 8.99e9;
+        const SCALE = 1e-6;
+        const CHARGE_RADIUS = 20;
+        
+        let charges = [];
+        let chargeType = 1;
+        let chargeMagnitude = 1;
+        let linesPerCharge = 12;
+        let showVectors = true;
+        let showFieldLines = true;
+        
+        function init() {
+            resize();
+            window.addEventListener('resize', resize);
+            canvas.addEventListener('click', addCharge);
+            canvas.addEventListener('contextmenu', removeCharge);
+            draw();
+        }
+        
+        function resize() {
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight;
+            draw();
+        }
+        
+        function addCharge(e) {
+            const rect = canvas.getBoundingClientRect();
+            charges.push({
+                x: e.clientX - rect.left,
+                y: e.clientY - rect.top,
+                q: chargeType * chargeMagnitude
+            });
+            updateUI();
+            draw();
+        }
+        
+        function removeCharge(e) {
+            e.preventDefault();
+            const rect = canvas.getBoundingClientRect();
+            const mx = e.clientX - rect.left;
+            const my = e.clientY - rect.top;
+            
+            for (let i = charges.length - 1; i >= 0; i--) {
+                const dx = charges[i].x - mx;
+                const dy = charges[i].y - my;
+                if (Math.sqrt(dx*dx + dy*dy) < 25) {
+                    charges.splice(i, 1);
+                    break;
+                }
+            }
+            updateUI();
+            draw();
+        }
+        
+        // Calcular campo eléctrico en un punto
+        function getFieldAt(x, y) {
+            let Ex = 0, Ey = 0;
+            for (const c of charges) {
+                const dx = x - c.x;
+                const dy = y - c.y;
+                const r2 = dx*dx + dy*dy;
+                const r = Math.sqrt(r2);
+                if (r < 10) continue;
+                
+                const E = K * Math.abs(c.q) * SCALE / r2;
+                const sign = c.q > 0 ? 1 : -1;
+                Ex += sign * E * dx / r;
+                Ey += sign * E * dy / r;
+            }
+            return { x: Ex, y: Ey, mag: Math.sqrt(Ex*Ex + Ey*Ey) };
+        }
+        
+        function draw() {
+            ctx.fillStyle = '#0a0a0f';
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+            
+            if (charges.length === 0) {
+                ctx.fillStyle = '#444';
+                ctx.font = '16px Outfit';
+                ctx.textAlign = 'center';
+                ctx.fillText('Haz clic para agregar cargas', canvas.width/2, canvas.height/2);
+                return;
+            }
+            
+            if (showFieldLines) drawFieldLines();
+            if (showVectors) drawVectorField();
+            drawCharges();
+        }
+        
+        function drawFieldLines() {
+            const positiveCharges = charges.filter(c => c.q > 0);
+            const negativeCharges = charges.filter(c => c.q < 0);
+            
+            ctx.strokeStyle = '#00ff88';
+            ctx.lineWidth = 2;
+            ctx.globalAlpha = 0.85;
+            
+            // ============================================
+            // CASO 1: Solo cargas POSITIVAS
+            // Las líneas SALEN de las cargas hacia el infinito
+            // ============================================
+            if (positiveCharges.length > 0 && negativeCharges.length === 0) {
+                for (const c of positiveCharges) {
+                    const n = Math.round(linesPerCharge * Math.abs(c.q));
+                    for (let i = 0; i < n; i++) {
+                        const angle = (i / n) * Math.PI * 2;
+                        const startX = c.x + Math.cos(angle) * (CHARGE_RADIUS + 2);
+                        const startY = c.y + Math.sin(angle) * (CHARGE_RADIUS + 2);
+                        traceAndDrawLine(startX, startY, +1); // +1 = seguir dirección del campo
+                    }
+                }
+            }
+            
+            // ============================================
+            // CASO 2: Solo cargas NEGATIVAS
+            // Las líneas VIENEN del infinito hacia las cargas
+            // ============================================
+            else if (positiveCharges.length === 0 && negativeCharges.length > 0) {
+                for (const c of negativeCharges) {
+                    const n = Math.round(linesPerCharge * Math.abs(c.q));
+                    for (let i = 0; i < n; i++) {
+                        const angle = (i / n) * Math.PI * 2;
+                        // Empezar desde el borde del canvas
+                        const border = getBorderPoint(c.x, c.y, angle);
+                        traceAndDrawLine(border.x, border.y, +1); // seguir campo hacia la carga negativa
+                    }
+                }
+            }
+            
+            // ============================================
+            // CASO 3: Mezcla de cargas positivas y negativas
+            // Las líneas van de + a - (y posiblemente al infinito si hay exceso)
+            // ============================================
+            else if (positiveCharges.length > 0 && negativeCharges.length > 0) {
+                const totalPos = positiveCharges.reduce((s, c) => s + Math.abs(c.q), 0);
+                const totalNeg = negativeCharges.reduce((s, c) => s + Math.abs(c.q), 0);
+                
+                // Líneas desde cargas positivas
+                for (const c of positiveCharges) {
+                    const n = Math.round(linesPerCharge * Math.abs(c.q));
+                    for (let i = 0; i < n; i++) {
+                        const angle = (i / n) * Math.PI * 2;
+                        const startX = c.x + Math.cos(angle) * (CHARGE_RADIUS + 2);
+                        const startY = c.y + Math.sin(angle) * (CHARGE_RADIUS + 2);
+                        traceAndDrawLine(startX, startY, +1);
+                    }
+                }
+                
+                // Si hay EXCESO de carga negativa, líneas adicionales desde el infinito
+                if (totalNeg > totalPos + 0.01) {
+                    const excess = totalNeg - totalPos;
+                    const excessRatio = excess / totalNeg;
+                    
+                    for (const c of negativeCharges) {
+                        const linesForThisCharge = Math.round(linesPerCharge * Math.abs(c.q) * excessRatio);
+                        for (let i = 0; i < linesForThisCharge; i++) {
+                            const angle = (i / Math.max(linesForThisCharge, 1)) * Math.PI * 2 + 0.3;
+                            const border = getBorderPoint(c.x, c.y, angle);
+                            traceAndDrawLine(border.x, border.y, +1);
+                        }
+                    }
+                }
+            }
+            
+            ctx.globalAlpha = 1;
+        }
+        
+        // Trazar una línea de campo y dibujarla con flechas
+        function traceAndDrawLine(startX, startY, direction) {
+            const points = [];
+            let x = startX, y = startY;
+            const step = 5;
+            const maxSteps = 800;
+            
+            points.push({x, y});
+            
+            for (let i = 0; i < maxSteps; i++) {
+                const field = getFieldAt(x, y);
+                if (field.mag < 1e-10) break;
+                
+                // Avanzar en la dirección del campo (o contraria)
+                const dx = direction * (field.x / field.mag) * step;
+                const dy = direction * (field.y / field.mag) * step;
+                
+                x += dx;
+                y += dy;
+                
+                // Fuera del canvas
+                if (x < -30 || x > canvas.width + 30 || y < -30 || y > canvas.height + 30) {
+                    points.push({x, y});
+                    break;
+                }
+                
+                // Cerca de una carga (terminar la línea)
+                let hitCharge = false;
+                for (const c of charges) {
+                    const dist = Math.sqrt((x - c.x)**2 + (y - c.y)**2);
+                    if (dist < CHARGE_RADIUS) {
+                        // Agregar punto final cerca de la carga
+                        const angle = Math.atan2(y - c.y, x - c.x);
+                        points.push({
+                            x: c.x + Math.cos(angle) * CHARGE_RADIUS,
+                            y: c.y + Math.sin(angle) * CHARGE_RADIUS
+                        });
+                        hitCharge = true;
+                        break;
+                    }
+                }
+                if (hitCharge) break;
+                
+                points.push({x, y});
+            }
+            
+            // Dibujar la línea
+            if (points.length > 2) {
+                ctx.beginPath();
+                ctx.moveTo(points[0].x, points[0].y);
+                for (let i = 1; i < points.length; i++) {
+                    ctx.lineTo(points[i].x, points[i].y);
+                }
+                ctx.stroke();
+                
+                // Dibujar flechas a lo largo de la línea
+                drawArrowsOnPath(points);
+            }
+        }
+        
+        // Dibujar flechas direccionales sobre una línea de campo
+        function drawArrowsOnPath(points) {
+            if (points.length < 5) return;
+            
+            const arrowSpacing = 50;
+            let accumulatedDist = 0;
+            
+            ctx.fillStyle = '#00ff88';
+            
+            for (let i = 1; i < points.length - 1; i++) {
+                const dx = points[i].x - points[i-1].x;
+                const dy = points[i].y - points[i-1].y;
+                accumulatedDist += Math.sqrt(dx*dx + dy*dy);
+                
+                if (accumulatedDist >= arrowSpacing) {
+                    accumulatedDist = 0;
+                    
+                    // Calcular dirección hacia el siguiente punto
+                    const nextIdx = Math.min(i + 2, points.length - 1);
+                    const dirX = points[nextIdx].x - points[i].x;
+                    const dirY = points[nextIdx].y - points[i].y;
+                    const angle = Math.atan2(dirY, dirX);
+                    
+                    // Dibujar flecha
+                    const size = 8;
+                    const px = points[i].x;
+                    const py = points[i].y;
+                    
+                    ctx.beginPath();
+                    ctx.moveTo(px + size * Math.cos(angle), py + size * Math.sin(angle));
+                    ctx.lineTo(px + size * Math.cos(angle + 2.5), py + size * Math.sin(angle + 2.5));
+                    ctx.lineTo(px + size * Math.cos(angle - 2.5), py + size * Math.sin(angle - 2.5));
+                    ctx.closePath();
+                    ctx.fill();
+                }
+            }
+        }
+        
+        // Encontrar punto en el borde del canvas en dirección desde (cx,cy)
+        function getBorderPoint(cx, cy, angle) {
+            const dx = Math.cos(angle);
+            const dy = Math.sin(angle);
+            let t = Infinity;
+            
+            if (dx < 0) { const tt = -cx / dx; if (tt > 0 && tt < t) t = tt; }
+            if (dx > 0) { const tt = (canvas.width - cx) / dx; if (tt > 0 && tt < t) t = tt; }
+            if (dy < 0) { const tt = -cy / dy; if (tt > 0 && tt < t) t = tt; }
+            if (dy > 0) { const tt = (canvas.height - cy) / dy; if (tt > 0 && tt < t) t = tt; }
+            
+            return { x: cx + dx * t, y: cy + dy * t };
+        }
+        
+        function drawVectorField() {
+            const spacing = 50;
+            
+            for (let x = 40; x < canvas.width - 40; x += spacing) {
+                for (let y = 40; y < canvas.height - 40; y += spacing) {
+                    // No dibujar cerca de cargas
+                    let tooClose = false;
+                    for (const c of charges) {
+                        if (Math.sqrt((x - c.x)**2 + (y - c.y)**2) < 45) {
+                            tooClose = true;
+                            break;
+                        }
+                    }
+                    if (tooClose) continue;
+                    
+                    const field = getFieldAt(x, y);
+                    if (field.mag < 1e-12) continue;
+                    
+                    const len = Math.min(28, 10 + 4 * Math.log10(1 + field.mag * 1e-6));
+                    const ux = field.x / field.mag;
+                    const uy = field.y / field.mag;
+                    
+                    drawVector(x, y, x + ux * len, y + uy * len);
+                }
+            }
+        }
+        
+        function drawVector(x1, y1, x2, y2) {
+            const angle = Math.atan2(y2 - y1, x2 - x1);
+            
+            ctx.strokeStyle = '#ffd93d';
+            ctx.fillStyle = '#ffd93d';
+            ctx.lineWidth = 2;
+            ctx.lineCap = 'round';
+            
+            ctx.beginPath();
+            ctx.moveTo(x1, y1);
+            ctx.lineTo(x2, y2);
+            ctx.stroke();
+            
+            ctx.beginPath();
+            ctx.moveTo(x2, y2);
+            ctx.lineTo(x2 - 7 * Math.cos(angle - 0.4), y2 - 7 * Math.sin(angle - 0.4));
+            ctx.lineTo(x2 - 7 * Math.cos(angle + 0.4), y2 - 7 * Math.sin(angle + 0.4));
+            ctx.closePath();
+            ctx.fill();
+        }
+        
+        function drawCharges() {
+            for (const c of charges) {
+                // Glow
+                const gradient = ctx.createRadialGradient(c.x, c.y, 0, c.x, c.y, 40);
+                const col = c.q > 0 ? 'rgba(255, 107, 107,' : 'rgba(78, 205, 196,';
+                gradient.addColorStop(0, col + '0.5)');
+                gradient.addColorStop(1, col + '0)');
+                ctx.fillStyle = gradient;
+                ctx.beginPath();
+                ctx.arc(c.x, c.y, 40, 0, Math.PI * 2);
+                ctx.fill();
+                
+                // Círculo principal
+                ctx.fillStyle = c.q > 0 ? '#ff6b6b' : '#4ecdc4';
+                ctx.beginPath();
+                ctx.arc(c.x, c.y, CHARGE_RADIUS, 0, Math.PI * 2);
+                ctx.fill();
+                
+                // Borde
+                ctx.strokeStyle = c.q > 0 ? '#ff9999' : '#7eeee6';
+                ctx.lineWidth = 2;
+                ctx.stroke();
+                
+                // Símbolo
+                ctx.fillStyle = '#fff';
+                ctx.font = 'bold 22px JetBrains Mono';
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'middle';
+                ctx.fillText(c.q > 0 ? '+' : '−', c.x, c.y + 1);
+                
+                // Valor
+                ctx.font = '11px JetBrains Mono';
+                ctx.fillStyle = '#aaa';
+                ctx.fillText(Math.abs(c.q).toFixed(1) + 'μC', c.x, c.y + 32);
+            }
+        }
+        
+        function setChargeType(type) {
+            chargeType = type;
+            document.getElementById('btn-positive').classList.toggle('active', type > 0);
+            document.getElementById('btn-negative').classList.toggle('active', type < 0);
+        }
+        
+        function updateChargeValue() {
+            chargeMagnitude = parseFloat(document.getElementById('charge-slider').value);
+            document.getElementById('charge-value').textContent = chargeMagnitude.toFixed(1) + ' μC';
+        }
+        
+        function updateLinesCount() {
+            linesPerCharge = parseInt(document.getElementById('lines-slider').value);
+            document.getElementById('lines-value').textContent = linesPerCharge;
+            draw();
+        }
+        
+        function toggleVectors() {
+            showVectors = !showVectors;
+            document.getElementById('toggle-vectors').classList.toggle('active', showVectors);
+            draw();
+        }
+        
+        function toggleFieldLines() {
+            showFieldLines = !showFieldLines;
+            document.getElementById('toggle-lines').classList.toggle('active', showFieldLines);
+            draw();
+        }
+        
+        function clearCharges() {
+            charges = [];
+            updateUI();
+            draw();
+        }
+        
+        function updateUI() {
+            document.getElementById('num-charges').textContent = charges.length;
+            const net = charges.reduce((sum, c) => sum + c.q, 0);
+            document.getElementById('net-charge').textContent = net.toFixed(1) + ' μC';
+        }
+        
+        init();
+    </script>
+</body>
+</html>

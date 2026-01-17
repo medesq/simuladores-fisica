@@ -1,0 +1,1279 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Ley de Gauss - Simulador Interactivo</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;700&family=Outfit:wght@300;500;700&display=swap');
+        
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        
+        :root {
+            --bg: #0a0a0f;
+            --panel: rgba(18, 18, 26, 0.95);
+            --positive: #ff6b6b;
+            --negative: #4ecdc4;
+            --field: #ffd93d;
+            --surface: #a78bfa;
+            --dA: #a78bfa;
+            --flux-pos: #22c55e;
+            --flux-neg: #ef4444;
+            --text: #e8e8e8;
+            --text2: #888;
+            --border: rgba(255,255,255,0.1);
+        }
+        
+        body {
+            font-family: 'Outfit', sans-serif;
+            background: var(--bg);
+            color: var(--text);
+            overflow: hidden;
+            height: 100vh;
+        }
+        
+        #canvas {
+            display: block;
+            cursor: grab;
+        }
+        
+        #canvas:active { cursor: grabbing; }
+        
+        #control-panel {
+            position: fixed;
+            top: 20px; left: 20px;
+            width: 300px;
+            background: var(--panel);
+            border: 1px solid var(--border);
+            border-radius: 16px;
+            padding: 20px;
+            z-index: 100;
+            backdrop-filter: blur(20px);
+            max-height: calc(100vh - 40px);
+            overflow-y: auto;
+        }
+        
+        .panel-header {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            margin-bottom: 16px;
+            padding-bottom: 14px;
+            border-bottom: 1px solid var(--border);
+        }
+        
+        .panel-icon {
+            width: 40px; height: 40px;
+            background: linear-gradient(135deg, var(--surface), var(--field));
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 16px;
+        }
+        
+        .panel-title { font-size: 18px; font-weight: 700; }
+        .panel-subtitle { font-size: 11px; color: var(--text2); font-family: 'JetBrains Mono', monospace; }
+        
+        .section-label {
+            font-size: 11px;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            color: var(--text2);
+            margin: 14px 0 8px;
+        }
+        
+        .geometry-buttons {
+            display: flex;
+            gap: 8px;
+        }
+        
+        .geom-btn {
+            flex: 1;
+            padding: 12px 8px;
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            background: transparent;
+            color: var(--text);
+            cursor: pointer;
+            font-family: 'Outfit', sans-serif;
+            font-size: 12px;
+            transition: all 0.2s;
+            text-align: center;
+        }
+        
+        .geom-btn:hover { background: rgba(255,255,255,0.05); }
+        .geom-btn.active {
+            border-color: var(--surface);
+            background: rgba(167, 139, 250, 0.15);
+            color: var(--surface);
+        }
+        
+        .geom-btn .icon { font-size: 20px; display: block; margin-bottom: 4px; }
+        
+        .slider-container { margin: 10px 0; }
+        
+        .slider-header {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 6px;
+            font-size: 13px;
+        }
+        
+        .slider-value {
+            font-family: 'JetBrains Mono', monospace;
+            color: var(--field);
+        }
+        
+        input[type="range"] {
+            width: 100%;
+            height: 6px;
+            -webkit-appearance: none;
+            background: var(--border);
+            border-radius: 3px;
+        }
+        
+        input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            width: 16px; height: 16px;
+            background: var(--field);
+            border-radius: 50%;
+            cursor: pointer;
+        }
+        
+        .position-buttons {
+            display: flex;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+        
+        .pos-btn {
+            flex: 1;
+            min-width: 80px;
+            padding: 10px 8px;
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            background: transparent;
+            color: var(--text);
+            cursor: pointer;
+            font-family: 'Outfit', sans-serif;
+            font-size: 12px;
+            transition: all 0.2s;
+        }
+        
+        .pos-btn:hover { background: rgba(255,255,255,0.05); }
+        .pos-btn.active {
+            border-color: var(--surface);
+            background: rgba(167, 139, 250, 0.15);
+            color: var(--surface);
+        }
+        
+        .toggle-group { margin-top: 12px; }
+        
+        .toggle-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 8px 0;
+            border-bottom: 1px solid var(--border);
+            cursor: pointer;
+            font-size: 13px;
+        }
+        
+        .toggle-switch {
+            width: 40px; height: 22px;
+            background: var(--border);
+            border-radius: 11px;
+            position: relative;
+            transition: background 0.3s;
+        }
+        
+        .toggle-switch::after {
+            content: '';
+            position: absolute;
+            width: 16px; height: 16px;
+            background: white;
+            border-radius: 50%;
+            top: 3px; left: 3px;
+            transition: transform 0.3s;
+        }
+        
+        .toggle-switch.active { background: var(--flux-pos); }
+        .toggle-switch.active::after { transform: translateX(18px); }
+        
+        #flux-panel {
+            position: fixed;
+            top: 20px; right: 20px;
+            background: var(--panel);
+            border: 1px solid var(--border);
+            border-radius: 16px;
+            padding: 18px;
+            z-index: 100;
+            backdrop-filter: blur(20px);
+            min-width: 240px;
+        }
+        
+        .flux-title {
+            font-size: 14px;
+            font-weight: 600;
+            margin-bottom: 14px;
+            padding-bottom: 10px;
+            border-bottom: 1px solid var(--border);
+        }
+        
+        .flux-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 10px;
+            font-size: 13px;
+        }
+        
+        .flux-value {
+            font-family: 'JetBrains Mono', monospace;
+            font-weight: 600;
+        }
+        
+        .flux-value.pos { color: var(--flux-pos); }
+        .flux-value.neg { color: var(--flux-neg); }
+        .flux-value.zero { color: var(--text2); }
+        
+        .formula-box {
+            background: rgba(167, 139, 250, 0.1);
+            border: 1px solid rgba(167, 139, 250, 0.3);
+            border-radius: 8px;
+            padding: 12px;
+            margin-top: 12px;
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 13px;
+            text-align: center;
+        }
+        
+        .symmetry-indicator {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            padding: 10px;
+            background: rgba(34, 197, 94, 0.1);
+            border: 1px solid rgba(34, 197, 94, 0.3);
+            border-radius: 8px;
+            margin-top: 12px;
+            font-size: 12px;
+        }
+        
+        .symmetry-indicator.broken {
+            background: rgba(249, 115, 22, 0.1);
+            border-color: rgba(249, 115, 22, 0.3);
+        }
+        
+        .sym-dot {
+            width: 10px; height: 10px;
+            border-radius: 50%;
+            background: var(--flux-pos);
+        }
+        
+        .symmetry-indicator.broken .sym-dot { background: #f97316; }
+        
+        #legend {
+            position: fixed;
+            bottom: 20px; left: 20px;
+            background: var(--panel);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 14px 18px;
+            backdrop-filter: blur(20px);
+            display: flex;
+            gap: 20px;
+            font-size: 12px;
+        }
+        
+        .legend-item {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        
+        .legend-line {
+            width: 20px; height: 3px;
+            border-radius: 2px;
+        }
+        
+        .instructions {
+            position: fixed;
+            bottom: 20px; right: 20px;
+            background: var(--panel);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 14px 18px;
+            backdrop-filter: blur(20px);
+            font-size: 12px;
+            color: var(--text2);
+        }
+        
+        #credits {
+            position: fixed;
+            bottom: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            text-align: center;
+            z-index: 50;
+        }
+        
+        .credits-institution {
+            font-family: 'Outfit', sans-serif;
+            font-weight: 700;
+            font-size: 14px;
+            color: rgba(255, 255, 255, 0.6);
+            letter-spacing: 2px;
+            margin-bottom: 4px;
+        }
+        
+        .credits-authors {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 10px;
+            color: rgba(255, 255, 255, 0.4);
+            letter-spacing: 0.5px;
+        }
+        
+        #diagram-3d {
+            position: fixed;
+            bottom: 80px; right: 20px;
+            width: 160px; height: 160px;
+            background: var(--panel);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            overflow: hidden;
+        }
+        
+        #canvas3d {
+            width: 100%; height: 100%;
+        }
+        
+        .diagram-label {
+            position: absolute;
+            bottom: 6px; left: 0; right: 0;
+            text-align: center;
+            font-size: 10px;
+            color: var(--text2);
+        }
+    </style>
+</head>
+<body>
+    <canvas id="canvas"></canvas>
+    
+    <div id="control-panel">
+        <div class="panel-header">
+            <div class="panel-icon">∮</div>
+            <div>
+                <div class="panel-title">Ley de Gauss</div>
+                <div class="panel-subtitle">Φ = ∮ E⃗·dA⃗ = Q_enc/ε₀</div>
+            </div>
+        </div>
+        
+        <div class="section-label">Tipo de Distribución</div>
+        <div class="geometry-buttons">
+            <button class="geom-btn active" id="btn-point" onclick="setGeometry('point')">
+                <span class="icon">●</span>
+                Carga Puntual
+            </button>
+            <button class="geom-btn" id="btn-sphere" onclick="setGeometry('sphere')">
+                <span class="icon">◉</span>
+                Esfera (ρ)
+            </button>
+        </div>
+        
+        <!-- Parámetros para carga puntual -->
+        <div id="params-point">
+            <div class="section-label">Carga Puntual</div>
+            <div class="slider-container">
+                <div class="slider-header">
+                    <span>Magnitud q</span>
+                    <span class="slider-value" id="charge-value">+2.0 μC</span>
+                </div>
+                <input type="range" id="charge-slider" min="-5" max="5" step="0.5" value="2" oninput="updateCharge()">
+            </div>
+            
+            <div class="section-label">Superficie Gaussiana</div>
+            <div class="slider-container">
+                <div class="slider-header">
+                    <span>Radio r</span>
+                    <span class="slider-value" id="radius-value">120 px</span>
+                </div>
+                <input type="range" id="radius-slider" min="60" max="200" step="10" value="120" oninput="updateRadius()">
+            </div>
+            
+            <div class="section-label">Posición de la Carga</div>
+            <div class="position-buttons">
+                <button class="pos-btn active" id="btn-center" onclick="setChargePosition('center')">Centro</button>
+                <button class="pos-btn" id="btn-offset" onclick="setChargePosition('offset')">Desplazada</button>
+                <button class="pos-btn" id="btn-outside" onclick="setChargePosition('outside')">Fuera</button>
+            </div>
+        </div>
+        
+        <!-- Parámetros para esfera volumétrica -->
+        <div id="params-sphere" style="display:none;">
+            <div class="section-label">Esfera con Densidad Volumétrica</div>
+            <div class="slider-container">
+                <div class="slider-header">
+                    <span>Densidad ρ</span>
+                    <span class="slider-value" id="rho-value">+2.0 μC/m³</span>
+                </div>
+                <input type="range" id="rho-slider" min="-5" max="5" step="0.5" value="2" oninput="updateSphereParams()">
+            </div>
+            <div class="slider-container">
+                <div class="slider-header">
+                    <span>Radio de la esfera R</span>
+                    <span class="slider-value" id="R-value">80 px</span>
+                </div>
+                <input type="range" id="R-slider" min="40" max="150" step="5" value="80" oninput="updateSphereParams()">
+            </div>
+            <div class="slider-container">
+                <div class="slider-header">
+                    <span>Radio gaussiano r</span>
+                    <span class="slider-value" id="gauss-r-value">120 px</span>
+                </div>
+                <input type="range" id="gauss-r-slider" min="30" max="250" step="5" value="120" oninput="updateSphereParams()">
+            </div>
+        </div>
+        
+        <div class="toggle-group">
+            <div class="section-label">Visualización</div>
+            <div class="toggle-item" onclick="toggleFieldLines()">
+                <span>Líneas de campo E⃗</span>
+                <div class="toggle-switch active" id="toggle-field"></div>
+            </div>
+            <div class="toggle-item" onclick="toggledAVectors()">
+                <span>Vectores dA⃗</span>
+                <div class="toggle-switch active" id="toggle-dA"></div>
+            </div>
+            <div class="toggle-item" onclick="toggleAngles()">
+                <span>Indicador de ángulo</span>
+                <div class="toggle-switch active" id="toggle-angles"></div>
+            </div>
+        </div>
+        
+        <div class="formula-box" id="formula-box">
+            Φ = ∮ E⃗ · dA⃗ = Q_enc / ε₀
+        </div>
+    </div>
+    
+    <div id="flux-panel">
+        <div class="flux-title">📊 Cálculos</div>
+        <div class="flux-row">
+            <span>Q encerrada:</span>
+            <span class="flux-value pos" id="q-enclosed">+2.0 μC</span>
+        </div>
+        <div class="flux-row">
+            <span>Flujo Φ:</span>
+            <span class="flux-value pos" id="flux-value">226 kV·m</span>
+        </div>
+        <div class="flux-row">
+            <span>|E| en superficie:</span>
+            <span class="flux-value" id="e-surface">1.25 MV/m</span>
+        </div>
+        
+        <div class="symmetry-indicator" id="symmetry-box">
+            <div class="sym-dot"></div>
+            <span id="symmetry-text">Simetría esférica ✓</span>
+        </div>
+    </div>
+    
+    <div id="legend">
+        <div class="legend-item">
+            <div class="legend-line" style="background: #ffd93d;"></div>
+            <span>Campo E⃗</span>
+        </div>
+        <div class="legend-item">
+            <div class="legend-line" style="background: #a78bfa;"></div>
+            <span>Vector dA⃗</span>
+        </div>
+        <div class="legend-item">
+            <div style="width: 12px; height: 12px; background: #22c55e; border-radius: 50%;"></div>
+            <span>E⃗ ∥ dA⃗</span>
+        </div>
+        <div class="legend-item">
+            <div style="width: 12px; height: 12px; background: #f97316; border-radius: 50%;"></div>
+            <span>E⃗ ∠ dA⃗</span>
+        </div>
+    </div>
+    
+    <div class="instructions" id="instructions-text">
+        <strong>Arrastra la carga</strong> para moverla<br>
+        Observa cómo cambia E⃗·dA⃗
+    </div>
+    
+    <div id="credits">
+        <div class="credits-institution">FI-UADY</div>
+        <div class="credits-authors">R.A. Medina-Esquivel, A. Tapia y M.A. Zambrano-Arjona</div>
+    </div>
+    
+    <div id="diagram-3d">
+        <canvas id="canvas3d"></canvas>
+        <div class="diagram-label">Vista 3D (esquema)</div>
+    </div>
+
+    <script>
+        const canvas = document.getElementById('canvas');
+        const ctx = canvas.getContext('2d');
+        const canvas3d = document.getElementById('canvas3d');
+        const ctx3d = canvas3d.getContext('2d');
+        
+        const epsilon0 = 8.854e-12;
+        const K = 8.99e9;
+        const SCALE = 1e-6;
+        
+        // Estado
+        let geometry = 'point'; // 'point' o 'sphere'
+        
+        // Parámetros carga puntual
+        let charge = 2; // μC
+        let surfaceRadius = 120;
+        let chargePos = { x: 0, y: 0 }; // Relativo al centro
+        
+        // Parámetros esfera volumétrica
+        let rho = 2; // μC/m³
+        let sphereR = 80; // Radio de la esfera cargada
+        let gaussR = 120; // Radio superficie gaussiana
+        
+        let centerX, centerY;
+        
+        let showFieldLines = true;
+        let showdAVectors = true;
+        let showAngles = true;
+        
+        let isDragging = false;
+        
+        function init() {
+            resize();
+            window.addEventListener('resize', resize);
+            canvas.addEventListener('mousedown', startDrag);
+            canvas.addEventListener('mousemove', drag);
+            canvas.addEventListener('mouseup', endDrag);
+            canvas.addEventListener('mouseleave', endDrag);
+            
+            // Touch events
+            canvas.addEventListener('touchstart', e => { e.preventDefault(); startDrag(e.touches[0]); });
+            canvas.addEventListener('touchmove', e => { e.preventDefault(); drag(e.touches[0]); });
+            canvas.addEventListener('touchend', endDrag);
+            
+            draw();
+            draw3DDiagram();
+        }
+        
+        function resize() {
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight;
+            centerX = canvas.width / 2;
+            centerY = canvas.height / 2;
+            
+            canvas3d.width = 160;
+            canvas3d.height = 160;
+            
+            draw();
+            draw3DDiagram();
+        }
+        
+        function setGeometry(g) {
+            geometry = g;
+            
+            document.getElementById('btn-point').classList.toggle('active', g === 'point');
+            document.getElementById('btn-sphere').classList.toggle('active', g === 'sphere');
+            
+            document.getElementById('params-point').style.display = g === 'point' ? 'block' : 'none';
+            document.getElementById('params-sphere').style.display = g === 'sphere' ? 'block' : 'none';
+            
+            // Actualizar instrucciones
+            const instrText = document.getElementById('instructions-text');
+            if (g === 'point') {
+                instrText.innerHTML = '<strong>Arrastra la carga</strong> para moverla<br>Observa cómo cambia E⃗·dA⃗';
+            } else {
+                instrText.innerHTML = 'Ajusta r para ver el campo<br><strong>dentro</strong> y <strong>fuera</strong> de la esfera';
+            }
+            
+            draw();
+            draw3DDiagram();
+        }
+        
+        // ==================== DRAG PARA CARGA PUNTUAL ====================
+        function startDrag(e) {
+            if (geometry !== 'point') return;
+            
+            const rect = canvas.getBoundingClientRect();
+            const mx = (e.clientX || e.pageX) - rect.left;
+            const my = (e.clientY || e.pageY) - rect.top;
+            
+            const cx = centerX + chargePos.x;
+            const cy = centerY + chargePos.y;
+            
+            if (Math.sqrt((mx - cx)**2 + (my - cy)**2) < 30) {
+                isDragging = true;
+            }
+        }
+        
+        function drag(e) {
+            if (!isDragging || geometry !== 'point') return;
+            
+            const rect = canvas.getBoundingClientRect();
+            const mx = (e.clientX || e.pageX) - rect.left;
+            const my = (e.clientY || e.pageY) - rect.top;
+            
+            chargePos.x = mx - centerX;
+            chargePos.y = my - centerY;
+            
+            updateButtonStates();
+            draw();
+            draw3DDiagram();
+        }
+        
+        function endDrag() {
+            isDragging = false;
+        }
+        
+        // ==================== CÁLCULO DEL CAMPO ====================
+        function getFieldAt(x, y) {
+            if (geometry === 'point') {
+                const cx = centerX + chargePos.x;
+                const cy = centerY + chargePos.y;
+                
+                const dx = x - cx;
+                const dy = y - cy;
+                const r2 = dx*dx + dy*dy;
+                const r = Math.sqrt(r2);
+                
+                if (r < 20) return { x: 0, y: 0, mag: 0 };
+                
+                const E = K * Math.abs(charge) * SCALE / r2;
+                const sign = charge > 0 ? 1 : -1;
+                
+                return {
+                    x: sign * E * dx / r,
+                    y: sign * E * dy / r,
+                    mag: E
+                };
+            }
+            return { x: 0, y: 0, mag: 0 };
+        }
+        
+        function isChargeInside() {
+            const dist = Math.sqrt(chargePos.x**2 + chargePos.y**2);
+            return dist < surfaceRadius - 15;
+        }
+        
+        // ==================== DIBUJO PRINCIPAL ====================
+        function draw() {
+            ctx.fillStyle = '#0a0a0f';
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+            
+            if (geometry === 'point') {
+                drawPointCharge();
+            } else {
+                drawSphereCharge();
+            }
+            
+            updateFluxPanel();
+        }
+        
+        // ==================== CARGA PUNTUAL ====================
+        function drawPointCharge() {
+            const r = surfaceRadius;
+            const q = charge;
+            
+            // Superficie gaussiana (esfera)
+            ctx.fillStyle = 'rgba(167, 139, 250, 0.08)';
+            ctx.beginPath();
+            ctx.arc(centerX, centerY, r, 0, Math.PI * 2);
+            ctx.fill();
+            
+            ctx.strokeStyle = '#a78bfa';
+            ctx.lineWidth = 2;
+            ctx.setLineDash([8, 6]);
+            ctx.stroke();
+            ctx.setLineDash([]);
+            
+            ctx.font = '12px JetBrains Mono';
+            ctx.fillStyle = '#a78bfa';
+            ctx.textAlign = 'center';
+            ctx.fillText('Superficie Gaussiana', centerX, centerY - r - 12);
+            
+            // Líneas de campo
+            if (showFieldLines && Math.abs(q) > 0.01) {
+                const cx = centerX + chargePos.x;
+                const cy = centerY + chargePos.y;
+                const numLines = Math.round(12 + Math.abs(q) * 4);
+                
+                ctx.strokeStyle = '#ffd93d';
+                ctx.lineWidth = 2;
+                
+                for (let i = 0; i < numLines; i++) {
+                    const angle = (i / numLines) * Math.PI * 2;
+                    
+                    ctx.beginPath();
+                    const startR = 25;
+                    const endR = Math.max(canvas.width, canvas.height);
+                    
+                    if (q > 0) {
+                        ctx.moveTo(cx + Math.cos(angle) * startR, cy + Math.sin(angle) * startR);
+                        ctx.lineTo(cx + Math.cos(angle) * endR, cy + Math.sin(angle) * endR);
+                    } else {
+                        ctx.moveTo(cx + Math.cos(angle) * endR, cy + Math.sin(angle) * endR);
+                        ctx.lineTo(cx + Math.cos(angle) * startR, cy + Math.sin(angle) * startR);
+                    }
+                    ctx.stroke();
+                    
+                    // Flecha
+                    const arrowR = Math.max(60, r * 0.6);
+                    const ax = cx + Math.cos(angle) * arrowR;
+                    const ay = cy + Math.sin(angle) * arrowR;
+                    drawArrowHead(ax, ay, q > 0 ? angle : angle + Math.PI, '#ffd93d', 10);
+                }
+            }
+            
+            // Vectores dA en la superficie gaussiana
+            if (showdAVectors) {
+                const numdA = 16;
+                const cx = centerX + chargePos.x;
+                const cy = centerY + chargePos.y;
+                
+                for (let i = 0; i < numdA; i++) {
+                    const angle = (i / numdA) * Math.PI * 2;
+                    
+                    // Posición en la superficie gaussiana (centrada en el origen)
+                    const sx = centerX + Math.cos(angle) * r;
+                    const sy = centerY + Math.sin(angle) * r;
+                    
+                    // dA siempre apunta radialmente hacia afuera del centro de la superficie
+                    const dAangle = angle;
+                    
+                    // Campo eléctrico en ese punto (desde la carga)
+                    const field = getFieldAt(sx, sy);
+                    
+                    // Calcular ángulo entre E y dA
+                    let dotAngle = 0;
+                    if (field.mag > 1e-10) {
+                        const Ex = field.x / field.mag;
+                        const Ey = field.y / field.mag;
+                        const dAx = Math.cos(dAangle);
+                        const dAy = Math.sin(dAangle);
+                        const dot = Ex * dAx + Ey * dAy;
+                        dotAngle = Math.acos(Math.max(-1, Math.min(1, dot)));
+                    }
+                    
+                    // Color basado en ángulo
+                    let color;
+                    if (showAngles && Math.abs(charge) > 0.01) {
+                        if (Math.abs(dotAngle) < 0.3) {
+                            color = '#22c55e'; // Paralelo (verde)
+                        } else if (Math.abs(dotAngle - Math.PI) < 0.3) {
+                            color = '#ef4444'; // Antiparalelo (rojo)
+                        } else {
+                            color = '#f97316'; // Con ángulo (naranja)
+                        }
+                    } else {
+                        color = '#a78bfa';
+                    }
+                    
+                    drawdAVector(sx, sy, dAangle, color);
+                }
+            }
+            
+            // Carga
+            const cx = centerX + chargePos.x;
+            const cy = centerY + chargePos.y;
+            drawChargeSymbol(cx, cy, q, Math.abs(q).toFixed(1) + ' μC');
+        }
+        
+        // ==================== ESFERA VOLUMÉTRICA ====================
+        function drawSphereCharge() {
+            const R = sphereR;
+            const r = gaussR;
+            const isInside = r < R;
+            
+            // Esfera cargada
+            const gradient = ctx.createRadialGradient(centerX, centerY, 0, centerX, centerY, R);
+            if (rho > 0) {
+                gradient.addColorStop(0, 'rgba(255, 107, 107, 0.4)');
+                gradient.addColorStop(1, 'rgba(255, 107, 107, 0.15)');
+            } else {
+                gradient.addColorStop(0, 'rgba(78, 205, 196, 0.4)');
+                gradient.addColorStop(1, 'rgba(78, 205, 196, 0.15)');
+            }
+            
+            ctx.fillStyle = gradient;
+            ctx.beginPath();
+            ctx.arc(centerX, centerY, R, 0, Math.PI * 2);
+            ctx.fill();
+            
+            ctx.strokeStyle = rho > 0 ? '#ff6b6b' : '#4ecdc4';
+            ctx.lineWidth = 3;
+            ctx.beginPath();
+            ctx.arc(centerX, centerY, R, 0, Math.PI * 2);
+            ctx.stroke();
+            
+            // Etiqueta de la esfera
+            ctx.font = '12px JetBrains Mono';
+            ctx.fillStyle = rho > 0 ? '#ff6b6b' : '#4ecdc4';
+            ctx.textAlign = 'center';
+            ctx.fillText('ρ = ' + (rho >= 0 ? '+' : '') + rho.toFixed(1) + ' μC/m³', centerX, centerY - R - 30);
+            ctx.fillText('R = ' + R + ' px', centerX, centerY - R - 15);
+            
+            // Superficie gaussiana
+            ctx.fillStyle = 'rgba(167, 139, 250, 0.08)';
+            ctx.beginPath();
+            ctx.arc(centerX, centerY, r, 0, Math.PI * 2);
+            ctx.fill();
+            
+            ctx.strokeStyle = '#a78bfa';
+            ctx.lineWidth = 2;
+            ctx.setLineDash([8, 6]);
+            ctx.stroke();
+            ctx.setLineDash([]);
+            
+            ctx.font = '11px JetBrains Mono';
+            ctx.fillStyle = '#a78bfa';
+            ctx.fillText(isInside ? 'r < R (dentro)' : 'r > R (fuera)', centerX, centerY + r + 20);
+            
+            // Líneas de campo
+            if (showFieldLines && Math.abs(rho) > 0.01) {
+                const numLines = Math.round(12 + Math.abs(rho) * 2);
+                ctx.strokeStyle = '#ffd93d';
+                ctx.lineWidth = 2;
+                
+                for (let i = 0; i < numLines; i++) {
+                    const angle = (i / numLines) * Math.PI * 2;
+                    
+                    ctx.beginPath();
+                    
+                    if (rho > 0) {
+                        ctx.moveTo(centerX + Math.cos(angle) * 10, centerY + Math.sin(angle) * 10);
+                        ctx.lineTo(centerX + Math.cos(angle) * 400, centerY + Math.sin(angle) * 400);
+                    } else {
+                        ctx.moveTo(centerX + Math.cos(angle) * 400, centerY + Math.sin(angle) * 400);
+                        ctx.lineTo(centerX + Math.cos(angle) * 10, centerY + Math.sin(angle) * 10);
+                    }
+                    ctx.stroke();
+                    
+                    // Flechas
+                    if (r > 30) {
+                        const arrowR = Math.min(r * 0.8, R * 0.8);
+                        const ax = centerX + Math.cos(angle) * arrowR;
+                        const ay = centerY + Math.sin(angle) * arrowR;
+                        drawArrowHead(ax, ay, rho > 0 ? angle : angle + Math.PI, '#ffd93d', 8);
+                    }
+                    
+                    if (r > R) {
+                        const ax2 = centerX + Math.cos(angle) * (R + 40);
+                        const ay2 = centerY + Math.sin(angle) * (R + 40);
+                        drawArrowHead(ax2, ay2, rho > 0 ? angle : angle + Math.PI, '#ffd93d', 8);
+                    }
+                }
+            }
+            
+            // Vectores dA
+            if (showdAVectors) {
+                const numdA = 16;
+                for (let i = 0; i < numdA; i++) {
+                    const angle = (i / numdA) * Math.PI * 2;
+                    const sx = centerX + Math.cos(angle) * r;
+                    const sy = centerY + Math.sin(angle) * r;
+                    
+                    const color = showAngles ? '#22c55e' : '#a78bfa';
+                    drawdAVector(sx, sy, angle, color);
+                }
+            }
+            
+            // Indicador de región
+            ctx.font = 'bold 14px Outfit';
+            ctx.fillStyle = isInside ? '#f97316' : '#22c55e';
+            ctx.textAlign = 'center';
+            if (isInside) {
+                ctx.fillText('⚠ Superficie DENTRO de la distribución', centerX, canvas.height - 40);
+                ctx.font = '12px JetBrains Mono';
+                ctx.fillStyle = '#888';
+                ctx.fillText('Q_enc = ρ · (4/3)πr³', centerX, canvas.height - 20);
+            } else {
+                ctx.fillText('✓ Superficie FUERA de la distribución', centerX, canvas.height - 40);
+                ctx.font = '12px JetBrains Mono';
+                ctx.fillStyle = '#888';
+                ctx.fillText('Q_enc = ρ · (4/3)πR³ = Q_total', centerX, canvas.height - 20);
+            }
+        }
+        
+        // ==================== HELPERS DE DIBUJO ====================
+        function drawArrowHead(x, y, angle, color, size) {
+            ctx.fillStyle = color;
+            ctx.beginPath();
+            ctx.moveTo(x, y);
+            ctx.lineTo(x - size * Math.cos(angle - 0.4), y - size * Math.sin(angle - 0.4));
+            ctx.lineTo(x - size * Math.cos(angle + 0.4), y - size * Math.sin(angle + 0.4));
+            ctx.closePath();
+            ctx.fill();
+        }
+        
+        function drawdAVector(x, y, angle, color) {
+            const len = 25;
+            const ex = x + Math.cos(angle) * len;
+            const ey = y + Math.sin(angle) * len;
+            
+            ctx.strokeStyle = color;
+            ctx.lineWidth = 2;
+            ctx.globalAlpha = 0.8;
+            ctx.beginPath();
+            ctx.moveTo(x, y);
+            ctx.lineTo(ex, ey);
+            ctx.stroke();
+            
+            drawArrowHead(ex, ey, angle, color, 6);
+            
+            ctx.fillStyle = color;
+            ctx.beginPath();
+            ctx.arc(x, y, 4, 0, Math.PI * 2);
+            ctx.fill();
+            
+            ctx.globalAlpha = 1;
+        }
+        
+        function drawChargeSymbol(x, y, q, label) {
+            if (Math.abs(q) < 0.01) {
+                ctx.fillStyle = '#444';
+                ctx.font = '14px Outfit';
+                ctx.textAlign = 'center';
+                ctx.fillText('Sin carga', x, y);
+                return;
+            }
+            
+            // Glow
+            const gradient = ctx.createRadialGradient(x, y, 0, x, y, 45);
+            const color = q > 0 ? 'rgba(255, 107, 107,' : 'rgba(78, 205, 196,';
+            gradient.addColorStop(0, color + '0.5)');
+            gradient.addColorStop(1, color + '0)');
+            ctx.fillStyle = gradient;
+            ctx.beginPath();
+            ctx.arc(x, y, 45, 0, Math.PI * 2);
+            ctx.fill();
+            
+            // Círculo
+            ctx.fillStyle = q > 0 ? '#ff6b6b' : '#4ecdc4';
+            ctx.strokeStyle = '#fff';
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.arc(x, y, 20, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.stroke();
+            
+            // Símbolo
+            ctx.fillStyle = '#fff';
+            ctx.font = 'bold 22px JetBrains Mono';
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.fillText(q > 0 ? '+' : '−', x, y);
+            
+            // Valor
+            if (label) {
+                ctx.font = '11px JetBrains Mono';
+                ctx.fillStyle = '#aaa';
+                ctx.fillText(label, x, y + 35);
+            }
+        }
+        
+        // ==================== DIAGRAMA 3D ====================
+        function draw3DDiagram() {
+            const w = canvas3d.width;
+            const h = canvas3d.height;
+            const cx = w / 2;
+            const cy = h / 2;
+            
+            ctx3d.fillStyle = 'rgba(10, 10, 15, 0.9)';
+            ctx3d.fillRect(0, 0, w, h);
+            
+            if (geometry === 'point') {
+                const r = 50;
+                
+                // Esfera 3D simplificada
+                const gradient = ctx3d.createRadialGradient(cx - 15, cy - 15, 0, cx, cy, r);
+                gradient.addColorStop(0, 'rgba(167, 139, 250, 0.3)');
+                gradient.addColorStop(0.7, 'rgba(167, 139, 250, 0.1)');
+                gradient.addColorStop(1, 'rgba(167, 139, 250, 0.05)');
+                
+                ctx3d.fillStyle = gradient;
+                ctx3d.beginPath();
+                ctx3d.arc(cx, cy, r, 0, Math.PI * 2);
+                ctx3d.fill();
+                
+                ctx3d.strokeStyle = 'rgba(167, 139, 250, 0.6)';
+                ctx3d.lineWidth = 1.5;
+                ctx3d.beginPath();
+                ctx3d.arc(cx, cy, r, 0, Math.PI * 2);
+                ctx3d.stroke();
+                
+                // Elipse horizontal
+                ctx3d.beginPath();
+                ctx3d.ellipse(cx, cy, r, r * 0.3, 0, 0, Math.PI * 2);
+                ctx3d.stroke();
+                
+                // Carga
+                const qx = cx + chargePos.x * 0.3;
+                const qy = cy + chargePos.y * 0.3;
+                
+                if (Math.abs(charge) > 0.01) {
+                    ctx3d.fillStyle = charge > 0 ? '#ff6b6b' : '#4ecdc4';
+                    ctx3d.beginPath();
+                    ctx3d.arc(qx, qy, 8, 0, Math.PI * 2);
+                    ctx3d.fill();
+                    
+                    ctx3d.fillStyle = '#fff';
+                    ctx3d.font = 'bold 12px JetBrains Mono';
+                    ctx3d.textAlign = 'center';
+                    ctx3d.textBaseline = 'middle';
+                    ctx3d.fillText(charge > 0 ? '+' : '−', qx, qy);
+                }
+                
+                // Vectores dA
+                ctx3d.strokeStyle = '#a78bfa';
+                ctx3d.lineWidth = 1;
+                for (let i = 0; i < 8; i++) {
+                    const angle = (i / 8) * Math.PI * 2;
+                    const sx = cx + Math.cos(angle) * r;
+                    const sy = cy + Math.sin(angle) * r * 0.3;
+                    const ex = cx + Math.cos(angle) * (r + 12);
+                    const ey = cy + Math.sin(angle) * (r + 12) * 0.3;
+                    
+                    ctx3d.beginPath();
+                    ctx3d.moveTo(sx, sy);
+                    ctx3d.lineTo(ex, ey);
+                    ctx3d.stroke();
+                }
+            } else {
+                // Esfera volumétrica
+                const R = 35;
+                const r = gaussR / sphereR * R;
+                const isInside = gaussR < sphereR;
+                
+                // Esfera cargada
+                const gradient = ctx3d.createRadialGradient(cx - 10, cy - 10, 0, cx, cy, R);
+                gradient.addColorStop(0, rho > 0 ? 'rgba(255, 107, 107, 0.4)' : 'rgba(78, 205, 196, 0.4)');
+                gradient.addColorStop(1, rho > 0 ? 'rgba(255, 107, 107, 0.1)' : 'rgba(78, 205, 196, 0.1)');
+                
+                ctx3d.fillStyle = gradient;
+                ctx3d.beginPath();
+                ctx3d.arc(cx, cy, R, 0, Math.PI * 2);
+                ctx3d.fill();
+                
+                ctx3d.strokeStyle = rho > 0 ? '#ff6b6b' : '#4ecdc4';
+                ctx3d.lineWidth = 2;
+                ctx3d.stroke();
+                
+                // Superficie gaussiana
+                ctx3d.strokeStyle = '#a78bfa';
+                ctx3d.lineWidth = 1.5;
+                ctx3d.setLineDash([4, 3]);
+                ctx3d.beginPath();
+                ctx3d.arc(cx, cy, Math.min(r, 55), 0, Math.PI * 2);
+                ctx3d.stroke();
+                ctx3d.setLineDash([]);
+                
+                // Etiqueta
+                ctx3d.font = '9px JetBrains Mono';
+                ctx3d.fillStyle = '#888';
+                ctx3d.textAlign = 'center';
+                ctx3d.fillText(isInside ? 'r < R' : 'r > R', cx, cy + 65);
+            }
+        }
+        
+        // ==================== PANEL DE FLUJO ====================
+        function updateFluxPanel() {
+            if (geometry === 'point') {
+                updateFluxPanelPoint();
+            } else {
+                updateFluxPanelSphere();
+            }
+        }
+        
+        function updateFluxPanelPoint() {
+            const inside = isChargeInside();
+            const qEnc = inside ? charge : 0;
+            
+            // Q encerrada
+            const qEl = document.getElementById('q-enclosed');
+            qEl.textContent = (qEnc >= 0 ? '+' : '') + qEnc.toFixed(1) + ' μC';
+            qEl.className = 'flux-value ' + (qEnc > 0 ? 'pos' : qEnc < 0 ? 'neg' : 'zero');
+            
+            // Flujo
+            const flux = qEnc * SCALE / epsilon0;
+            const fluxEl = document.getElementById('flux-value');
+            const absFlux = Math.abs(flux);
+            let fluxStr;
+            if (absFlux >= 1e6) fluxStr = (flux / 1e6).toFixed(1) + ' MV·m';
+            else if (absFlux >= 1e3) fluxStr = (flux / 1e3).toFixed(0) + ' kV·m';
+            else fluxStr = flux.toFixed(1) + ' V·m';
+            fluxEl.textContent = fluxStr;
+            fluxEl.className = 'flux-value ' + (flux > 0 ? 'pos' : flux < 0 ? 'neg' : 'zero');
+            
+            // Campo en superficie
+            const eEl = document.getElementById('e-surface');
+            if (inside && Math.sqrt(chargePos.x**2 + chargePos.y**2) < 10) {
+                const E = K * Math.abs(charge) * SCALE / (surfaceRadius * surfaceRadius);
+                if (E >= 1e6) eEl.textContent = (E / 1e6).toFixed(2) + ' MV/m';
+                else if (E >= 1e3) eEl.textContent = (E / 1e3).toFixed(1) + ' kV/m';
+                else eEl.textContent = E.toFixed(1) + ' V/m';
+            } else {
+                eEl.textContent = 'Variable';
+            }
+            
+            // Simetría
+            const symBox = document.getElementById('symmetry-box');
+            const symText = document.getElementById('symmetry-text');
+            const dist = Math.sqrt(chargePos.x**2 + chargePos.y**2);
+            
+            if (!inside) {
+                symBox.className = 'symmetry-indicator broken';
+                symText.textContent = 'Carga fuera → Φ = 0';
+            } else if (dist < 10) {
+                symBox.className = 'symmetry-indicator';
+                symText.textContent = 'Simetría esférica ✓';
+            } else {
+                symBox.className = 'symmetry-indicator broken';
+                symText.textContent = 'Sin simetría (E⃗ ∠ dA⃗)';
+            }
+            
+            // Fórmula
+            document.getElementById('formula-box').innerHTML = 'Φ = ∮ E⃗ · dA⃗ = Q_enc / ε₀';
+        }
+        
+        function updateFluxPanelSphere() {
+            const R = sphereR;
+            const r = gaussR;
+            const isInside = r < R;
+            
+            let qEnc, E;
+            
+            if (isInside) {
+                // Q_enc = ρ * (4/3)πr³
+                const vol = (4/3) * Math.PI * Math.pow(r/100, 3);
+                qEnc = rho * vol * 1e6;
+                E = Math.abs(rho) * SCALE * r / (3 * epsilon0 * 100);
+            } else {
+                // Q_enc = Q_total = ρ * (4/3)πR³
+                const vol = (4/3) * Math.PI * Math.pow(R/100, 3);
+                qEnc = rho * vol * 1e6;
+                E = Math.abs(rho) * SCALE * Math.pow(R/100, 3) / (3 * epsilon0 * Math.pow(r/100, 2));
+            }
+            
+            const flux = qEnc * SCALE / epsilon0;
+            
+            // Q encerrada
+            const qEl = document.getElementById('q-enclosed');
+            qEl.textContent = (qEnc >= 0 ? '+' : '') + formatNumber(qEnc) + ' μC';
+            qEl.className = 'flux-value ' + (qEnc > 0 ? 'pos' : qEnc < 0 ? 'neg' : 'zero');
+            
+            // Flujo
+            const fluxEl = document.getElementById('flux-value');
+            fluxEl.textContent = formatNumber(flux) + ' V·m';
+            fluxEl.className = 'flux-value ' + (flux > 0 ? 'pos' : flux < 0 ? 'neg' : 'zero');
+            
+            // Campo
+            const eEl = document.getElementById('e-surface');
+            if (E >= 1e9) eEl.textContent = (E / 1e9).toFixed(2) + ' GV/m';
+            else if (E >= 1e6) eEl.textContent = (E / 1e6).toFixed(2) + ' MV/m';
+            else if (E >= 1e3) eEl.textContent = (E / 1e3).toFixed(1) + ' kV/m';
+            else eEl.textContent = E.toFixed(1) + ' V/m';
+            
+            // Simetría
+            const symBox = document.getElementById('symmetry-box');
+            const symText = document.getElementById('symmetry-text');
+            symBox.className = 'symmetry-indicator';
+            symText.textContent = 'Simetría esférica ✓';
+            
+            // Fórmula
+            const formulaBox = document.getElementById('formula-box');
+            if (isInside) {
+                formulaBox.innerHTML = 'r < R: E = ρr/(3ε₀)<br><small>Campo crece linealmente</small>';
+            } else {
+                formulaBox.innerHTML = 'r > R: E = ρR³/(3ε₀r²)<br><small>Campo decrece como 1/r²</small>';
+            }
+        }
+        
+        function formatNumber(n) {
+            const absN = Math.abs(n);
+            if (absN >= 1e6) return (n / 1e6).toFixed(2) + 'M';
+            if (absN >= 1e3) return (n / 1e3).toFixed(1) + 'k';
+            if (absN >= 1) return n.toFixed(2);
+            if (absN >= 0.001) return n.toFixed(3);
+            return n.toExponential(2);
+        }
+        
+        // ==================== CONTROLES ====================
+        function updateCharge() {
+            charge = parseFloat(document.getElementById('charge-slider').value);
+            const display = Math.abs(charge).toFixed(1);
+            document.getElementById('charge-value').textContent = (charge >= 0 ? '+' : '−') + display + ' μC';
+            draw();
+            draw3DDiagram();
+        }
+        
+        function updateRadius() {
+            surfaceRadius = parseInt(document.getElementById('radius-slider').value);
+            document.getElementById('radius-value').textContent = surfaceRadius + ' px';
+            updateButtonStates();
+            draw();
+            draw3DDiagram();
+        }
+        
+        function setChargePosition(pos) {
+            switch(pos) {
+                case 'center':
+                    chargePos = { x: 0, y: 0 };
+                    break;
+                case 'offset':
+                    chargePos = { x: surfaceRadius * 0.5, y: surfaceRadius * 0.3 };
+                    break;
+                case 'outside':
+                    chargePos = { x: surfaceRadius * 1.3, y: 0 };
+                    break;
+            }
+            updateButtonStates();
+            draw();
+            draw3DDiagram();
+        }
+        
+        function updateButtonStates() {
+            const dist = Math.sqrt(chargePos.x**2 + chargePos.y**2);
+            document.getElementById('btn-center').classList.toggle('active', dist < 10);
+            document.getElementById('btn-offset').classList.toggle('active', dist >= 10 && dist < surfaceRadius - 15);
+            document.getElementById('btn-outside').classList.toggle('active', dist >= surfaceRadius - 15);
+        }
+        
+        function updateSphereParams() {
+            rho = parseFloat(document.getElementById('rho-slider').value);
+            sphereR = parseFloat(document.getElementById('R-slider').value);
+            gaussR = parseFloat(document.getElementById('gauss-r-slider').value);
+            
+            document.getElementById('rho-value').textContent = (rho >= 0 ? '+' : '') + rho.toFixed(1) + ' μC/m³';
+            document.getElementById('R-value').textContent = sphereR + ' px';
+            document.getElementById('gauss-r-value').textContent = gaussR + ' px';
+            
+            draw();
+            draw3DDiagram();
+        }
+        
+        function toggleFieldLines() {
+            showFieldLines = !showFieldLines;
+            document.getElementById('toggle-field').classList.toggle('active', showFieldLines);
+            draw();
+        }
+        
+        function toggledAVectors() {
+            showdAVectors = !showdAVectors;
+            document.getElementById('toggle-dA').classList.toggle('active', showdAVectors);
+            draw();
+        }
+        
+        function toggleAngles() {
+            showAngles = !showAngles;
+            document.getElementById('toggle-angles').classList.toggle('active', showAngles);
+            draw();
+        }
+        
+        init();
+    </script>
+</body>
+</html>

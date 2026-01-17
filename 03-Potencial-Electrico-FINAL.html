@@ -1,0 +1,757 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Potencial Eléctrico 2D - Simulador Interactivo</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;700&family=Outfit:wght@300;500;700&display=swap');
+        
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        
+        :root {
+            --bg: #0a0a0f;
+            --panel: rgba(18, 18, 26, 0.95);
+            --positive: #ff6b6b;
+            --negative: #4ecdc4;
+            --text: #e8e8e8;
+            --text2: #888;
+            --border: rgba(255,255,255,0.1);
+            --equipot: #00ff88;
+        }
+        
+        body {
+            font-family: 'Outfit', sans-serif;
+            background: var(--bg);
+            color: var(--text);
+            overflow: hidden;
+            height: 100vh;
+        }
+        
+        #canvas {
+            display: block;
+            cursor: crosshair;
+        }
+        
+        #control-panel {
+            position: fixed;
+            top: 20px; left: 20px;
+            width: 280px;
+            background: var(--panel);
+            border: 1px solid var(--border);
+            border-radius: 16px;
+            padding: 20px;
+            z-index: 100;
+            backdrop-filter: blur(20px);
+        }
+        
+        .panel-header {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            margin-bottom: 20px;
+            padding-bottom: 16px;
+            border-bottom: 1px solid var(--border);
+        }
+        
+        .panel-icon {
+            width: 40px; height: 40px;
+            background: linear-gradient(135deg, #ff6b6b, #4a90ff);
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 18px;
+            font-weight: bold;
+            color: white;
+        }
+        
+        .panel-title { font-size: 18px; font-weight: 700; }
+        .panel-subtitle { font-size: 12px; color: var(--text2); font-family: 'JetBrains Mono', monospace; }
+        
+        .section-label {
+            font-size: 11px;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            color: var(--text2);
+            margin: 16px 0 10px;
+        }
+        
+        .charge-buttons {
+            display: flex;
+            gap: 10px;
+        }
+        
+        .charge-btn {
+            flex: 1;
+            padding: 12px;
+            border: 2px solid var(--border);
+            border-radius: 10px;
+            background: transparent;
+            color: var(--text);
+            cursor: pointer;
+            transition: all 0.2s;
+            font-family: 'Outfit', sans-serif;
+            font-size: 14px;
+        }
+        
+        .charge-btn.positive:hover, .charge-btn.positive.active {
+            border-color: var(--positive);
+            background: rgba(255, 107, 107, 0.15);
+            color: var(--positive);
+        }
+        
+        .charge-btn.negative:hover, .charge-btn.negative.active {
+            border-color: var(--negative);
+            background: rgba(78, 205, 196, 0.15);
+            color: var(--negative);
+        }
+        
+        .slider-container { margin: 12px 0; }
+        
+        .slider-header {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 8px;
+            font-size: 13px;
+        }
+        
+        .slider-value {
+            font-family: 'JetBrains Mono', monospace;
+            color: var(--equipot);
+        }
+        
+        input[type="range"] {
+            width: 100%;
+            height: 6px;
+            -webkit-appearance: none;
+            background: var(--border);
+            border-radius: 3px;
+            outline: none;
+        }
+        
+        input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            width: 18px;
+            height: 18px;
+            background: var(--equipot);
+            border-radius: 50%;
+            cursor: pointer;
+        }
+        
+        .toggle-group { margin-top: 16px; }
+        
+        .toggle-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 10px 0;
+            border-bottom: 1px solid var(--border);
+            cursor: pointer;
+        }
+        
+        .toggle-switch {
+            width: 44px;
+            height: 24px;
+            background: var(--border);
+            border-radius: 12px;
+            position: relative;
+            transition: background 0.3s;
+        }
+        
+        .toggle-switch::after {
+            content: '';
+            position: absolute;
+            width: 18px;
+            height: 18px;
+            background: white;
+            border-radius: 50%;
+            top: 3px;
+            left: 3px;
+            transition: transform 0.3s;
+        }
+        
+        .toggle-switch.active { background: var(--equipot); }
+        .toggle-switch.active::after { transform: translateX(20px); }
+        
+        .clear-btn {
+            width: 100%;
+            margin-top: 16px;
+            padding: 12px;
+            background: rgba(239, 68, 68, 0.15);
+            border: 1px solid rgba(239, 68, 68, 0.3);
+            border-radius: 10px;
+            color: #ef4444;
+            cursor: pointer;
+            font-family: 'Outfit', sans-serif;
+            font-size: 14px;
+            transition: all 0.2s;
+        }
+        
+        .clear-btn:hover { background: rgba(239, 68, 68, 0.25); }
+        
+        .color-scale {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin-top: 16px;
+            padding: 10px;
+            background: rgba(0,0,0,0.3);
+            border-radius: 8px;
+        }
+        
+        .scale-bar {
+            flex: 1;
+            height: 16px;
+            border-radius: 4px;
+            background: linear-gradient(to right, #4a90ff, #1a1a2e, #ff6b6b);
+        }
+        
+        .scale-label { font-size: 11px; color: var(--text2); }
+        
+        #cursor-info {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            background: var(--panel);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 16px;
+            z-index: 100;
+            backdrop-filter: blur(20px);
+            min-width: 180px;
+        }
+        
+        .cursor-title {
+            font-size: 11px;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            color: var(--text2);
+            margin-bottom: 10px;
+        }
+        
+        .cursor-row {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 6px;
+            font-size: 13px;
+        }
+        
+        .cursor-value {
+            font-family: 'JetBrains Mono', monospace;
+            font-weight: 600;
+        }
+        
+        .cursor-value.pos { color: #ff6b6b; }
+        .cursor-value.neg { color: #4a90ff; }
+        .cursor-value.zero { color: #888; }
+        
+        #info-panel {
+            position: fixed;
+            bottom: 20px; left: 20px;
+            background: var(--panel);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 14px 18px;
+            backdrop-filter: blur(20px);
+        }
+        
+        .info-row { display: flex; gap: 20px; font-size: 13px; }
+        .info-item span:first-child { color: var(--text2); margin-right: 6px; }
+        .info-item span:last-child { font-family: 'JetBrains Mono', monospace; }
+        
+        #instructions {
+            position: fixed;
+            bottom: 20px;
+            right: 20px;
+            background: var(--panel);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 14px 18px;
+            backdrop-filter: blur(20px);
+            font-size: 13px;
+            color: var(--text2);
+        }
+    </style>
+</head>
+<body>
+    <canvas id="canvas"></canvas>
+    
+    <div id="control-panel">
+        <div class="panel-header">
+            <div class="panel-icon">V</div>
+            <div>
+                <div class="panel-title">Potencial Eléctrico</div>
+                <div class="panel-subtitle">V = kq/r</div>
+            </div>
+        </div>
+        
+        <div class="section-label">Tipo de Carga</div>
+        <div class="charge-buttons">
+            <button class="charge-btn positive active" id="btn-positive" onclick="setChargeType(1)">+ Positiva</button>
+            <button class="charge-btn negative" id="btn-negative" onclick="setChargeType(-1)">− Negativa</button>
+        </div>
+        
+        <div class="slider-container">
+            <div class="slider-header">
+                <span>Magnitud</span>
+                <span class="slider-value" id="charge-value">1.0 μC</span>
+            </div>
+            <input type="range" id="charge-slider" min="0.5" max="3" step="0.5" value="1" oninput="updateChargeValue()">
+        </div>
+        
+        <div class="slider-container">
+            <div class="slider-header">
+                <span>Líneas equipotenciales</span>
+                <span class="slider-value" id="lines-value">10</span>
+            </div>
+            <input type="range" id="lines-slider" min="6" max="20" step="2" value="10" oninput="updateLinesCount()">
+        </div>
+        
+        <div class="toggle-group">
+            <div class="section-label">Visualización</div>
+            <div class="toggle-item" onclick="toggleGradient()">
+                <span>Degradado V</span>
+                <div class="toggle-switch active" id="toggle-gradient"></div>
+            </div>
+            <div class="toggle-item" onclick="toggleEquipotentials()">
+                <span>Equipotenciales</span>
+                <div class="toggle-switch active" id="toggle-equipot"></div>
+            </div>
+            <div class="toggle-item" onclick="toggleLabels()">
+                <span>Etiquetas de valor</span>
+                <div class="toggle-switch active" id="toggle-labels"></div>
+            </div>
+        </div>
+        
+        <button class="clear-btn" onclick="clearCharges()">🗑️ Limpiar todo</button>
+        
+        <div class="color-scale">
+            <span class="scale-label">V−</span>
+            <div class="scale-bar"></div>
+            <span class="scale-label">V+</span>
+        </div>
+    </div>
+    
+    <div id="cursor-info">
+        <div class="cursor-title">Cursor</div>
+        <div class="cursor-row">
+            <span>Potencial:</span>
+            <span class="cursor-value zero" id="cursor-v">0 V</span>
+        </div>
+        <div class="cursor-row">
+            <span>Posición:</span>
+            <span class="cursor-value" id="cursor-pos" style="color: #888;">--, --</span>
+        </div>
+    </div>
+    
+    <div id="info-panel">
+        <div class="info-row">
+            <div class="info-item">
+                <span>Cargas:</span>
+                <span id="num-charges">0</span>
+            </div>
+            <div class="info-item">
+                <span>Q neta:</span>
+                <span id="net-charge">0 μC</span>
+            </div>
+        </div>
+    </div>
+    
+    <div id="instructions">
+        <strong>Clic</strong> para agregar carga<br>
+        <strong>Clic derecho</strong> para eliminar
+    </div>
+
+    <script>
+        const canvas = document.getElementById('canvas');
+        const ctx = canvas.getContext('2d');
+        
+        const K = 8.99e9;
+        const SCALE = 1e-6;
+        
+        let charges = [];
+        let chargeType = 1;
+        let chargeMagnitude = 1;
+        let numEquipotLines = 10;
+        let showGradient = true;
+        let showEquipotentials = true;
+        let showLabels = true;
+        
+        let gradientImageData = null;
+        let needsGradientUpdate = true;
+        let vMin = 0, vMax = 0;
+        
+        function init() {
+            resize();
+            window.addEventListener('resize', resize);
+            canvas.addEventListener('click', addCharge);
+            canvas.addEventListener('contextmenu', removeCharge);
+            canvas.addEventListener('mousemove', updateCursor);
+            draw();
+        }
+        
+        function resize() {
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight;
+            needsGradientUpdate = true;
+            draw();
+        }
+        
+        function addCharge(e) {
+            const rect = canvas.getBoundingClientRect();
+            charges.push({
+                x: e.clientX - rect.left,
+                y: e.clientY - rect.top,
+                q: chargeType * chargeMagnitude
+            });
+            needsGradientUpdate = true;
+            updateUI();
+            draw();
+        }
+        
+        function removeCharge(e) {
+            e.preventDefault();
+            const rect = canvas.getBoundingClientRect();
+            const mx = e.clientX - rect.left;
+            const my = e.clientY - rect.top;
+            
+            for (let i = charges.length - 1; i >= 0; i--) {
+                const dx = charges[i].x - mx;
+                const dy = charges[i].y - my;
+                if (Math.sqrt(dx*dx + dy*dy) < 25) {
+                    charges.splice(i, 1);
+                    break;
+                }
+            }
+            needsGradientUpdate = true;
+            updateUI();
+            draw();
+        }
+        
+        function getPotentialAt(x, y) {
+            let V = 0;
+            for (const c of charges) {
+                const dx = x - c.x;
+                const dy = y - c.y;
+                const r = Math.sqrt(dx*dx + dy*dy);
+                if (r < 15) return c.q > 0 ? Infinity : -Infinity;
+                V += K * c.q * SCALE / r;
+            }
+            return V;
+        }
+        
+        function updateCursor(e) {
+            const rect = canvas.getBoundingClientRect();
+            const x = e.clientX - rect.left;
+            const y = e.clientY - rect.top;
+            
+            document.getElementById('cursor-pos').textContent = `${Math.round(x)}, ${Math.round(y)}`;
+            
+            if (charges.length === 0) {
+                document.getElementById('cursor-v').textContent = '0 V';
+                document.getElementById('cursor-v').className = 'cursor-value zero';
+                return;
+            }
+            
+            const V = getPotentialAt(x, y);
+            const vEl = document.getElementById('cursor-v');
+            
+            if (!isFinite(V)) {
+                vEl.textContent = V > 0 ? '+∞' : '−∞';
+                vEl.className = 'cursor-value ' + (V > 0 ? 'pos' : 'neg');
+            } else {
+                const absV = Math.abs(V);
+                let display;
+                if (absV >= 1e6) display = (V/1e6).toFixed(1) + ' MV';
+                else if (absV >= 1e3) display = (V/1e3).toFixed(1) + ' kV';
+                else display = V.toFixed(1) + ' V';
+                
+                vEl.textContent = display;
+                vEl.className = 'cursor-value ' + (Math.abs(V) < 1 ? 'zero' : V > 0 ? 'pos' : 'neg');
+            }
+        }
+        
+        function draw() {
+            ctx.fillStyle = '#0a0a0f';
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+            
+            if (charges.length === 0) {
+                ctx.fillStyle = '#444';
+                ctx.font = '16px Outfit';
+                ctx.textAlign = 'center';
+                ctx.fillText('Haz clic para agregar cargas', canvas.width/2, canvas.height/2);
+                return;
+            }
+            
+            if (showGradient) drawGradient();
+            if (showEquipotentials) drawEquipotentials();
+            drawCharges();
+        }
+        
+        function drawGradient() {
+            if (needsGradientUpdate) {
+                computeGradient();
+                needsGradientUpdate = false;
+            }
+            if (gradientImageData) {
+                ctx.putImageData(gradientImageData, 0, 0);
+            }
+        }
+        
+        function computeGradient() {
+            const step = 4;
+            const w = Math.ceil(canvas.width / step);
+            const h = Math.ceil(canvas.height / step);
+            
+            const potentials = new Float32Array(w * h);
+            vMin = Infinity;
+            vMax = -Infinity;
+            
+            for (let j = 0; j < h; j++) {
+                for (let i = 0; i < w; i++) {
+                    const V = getPotentialAt(i * step, j * step);
+                    const idx = j * w + i;
+                    if (isFinite(V)) {
+                        potentials[idx] = V;
+                        if (V < vMin) vMin = V;
+                        if (V > vMax) vMax = V;
+                    } else {
+                        potentials[idx] = V > 0 ? 1e20 : -1e20;
+                    }
+                }
+            }
+            
+            // Normalización dinámica con compresión logarítmica
+            const range = Math.max(Math.abs(vMin), Math.abs(vMax));
+            
+            gradientImageData = ctx.createImageData(canvas.width, canvas.height);
+            const data = gradientImageData.data;
+            
+            for (let y = 0; y < canvas.height; y++) {
+                for (let x = 0; x < canvas.width; x++) {
+                    const i = Math.floor(x / step);
+                    const j = Math.floor(y / step);
+                    const V = potentials[j * w + i];
+                    
+                    let r, g, b;
+                    if (!isFinite(V) || Math.abs(V) > 1e19) {
+                        if (V > 0) { r = 255; g = 107; b = 107; }
+                        else { r = 74; g = 144; b = 255; }
+                    } else {
+                        // Compresión para mejor contraste
+                        const sign = V >= 0 ? 1 : -1;
+                        const normalized = sign * Math.log10(1 + Math.abs(V) / range * 100) / 2;
+                        const t = Math.max(-1, Math.min(1, normalized));
+                        
+                        if (t > 0) {
+                            r = Math.round(26 + t * (255 - 26));
+                            g = Math.round(26 + t * (107 - 26));
+                            b = Math.round(46 + t * (107 - 46));
+                        } else {
+                            const s = -t;
+                            r = Math.round(26 + s * (74 - 26));
+                            g = Math.round(26 + s * (144 - 26));
+                            b = Math.round(46 + s * (255 - 46));
+                        }
+                    }
+                    
+                    const idx = (y * canvas.width + x) * 4;
+                    data[idx] = r;
+                    data[idx + 1] = g;
+                    data[idx + 2] = b;
+                    data[idx + 3] = 255;
+                }
+            }
+        }
+        
+        function drawEquipotentials() {
+            const range = Math.max(Math.abs(vMin), Math.abs(vMax));
+            if (range < 1) return;
+            
+            // Generar valores de equipotenciales
+            const lines = [];
+            const logRange = Math.log10(range);
+            
+            for (let i = 1; i <= numEquipotLines / 2; i++) {
+                const frac = i / (numEquipotLines / 2);
+                const val = Math.pow(10, logRange * frac - 1) * range / Math.pow(10, logRange);
+                lines.push(val);
+                lines.push(-val);
+            }
+            
+            // Si hay ambos signos, añadir V=0
+            const hasPos = charges.some(c => c.q > 0);
+            const hasNeg = charges.some(c => c.q < 0);
+            if (hasPos && hasNeg) lines.push(0);
+            
+            ctx.lineWidth = 1.5;
+            
+            for (const targetV of lines) {
+                if (targetV > 0) ctx.strokeStyle = 'rgba(255, 150, 150, 0.7)';
+                else if (targetV < 0) ctx.strokeStyle = 'rgba(150, 180, 255, 0.7)';
+                else ctx.strokeStyle = 'rgba(150, 150, 150, 0.8)';
+                
+                // Marching squares simplificado
+                const step = 8;
+                const points = [];
+                
+                for (let x = 0; x < canvas.width; x += step) {
+                    for (let y = 0; y < canvas.height; y += step) {
+                        const V00 = getPotentialAt(x, y);
+                        const V10 = getPotentialAt(x + step, y);
+                        const V01 = getPotentialAt(x, y + step);
+                        const V11 = getPotentialAt(x + step, y + step);
+                        
+                        if (!isFinite(V00) || !isFinite(V10) || !isFinite(V01) || !isFinite(V11)) continue;
+                        
+                        // Buscar intersecciones
+                        const edges = [];
+                        
+                        if ((V00 - targetV) * (V10 - targetV) < 0) {
+                            const t = (targetV - V00) / (V10 - V00);
+                            edges.push({ x: x + t * step, y: y });
+                        }
+                        if ((V10 - targetV) * (V11 - targetV) < 0) {
+                            const t = (targetV - V10) / (V11 - V10);
+                            edges.push({ x: x + step, y: y + t * step });
+                        }
+                        if ((V01 - targetV) * (V11 - targetV) < 0) {
+                            const t = (targetV - V01) / (V11 - V01);
+                            edges.push({ x: x + t * step, y: y + step });
+                        }
+                        if ((V00 - targetV) * (V01 - targetV) < 0) {
+                            const t = (targetV - V00) / (V01 - V00);
+                            edges.push({ x: x, y: y + t * step });
+                        }
+                        
+                        if (edges.length >= 2) {
+                            ctx.beginPath();
+                            ctx.moveTo(edges[0].x, edges[0].y);
+                            ctx.lineTo(edges[1].x, edges[1].y);
+                            ctx.stroke();
+                            
+                            if (edges.length === 2) {
+                                points.push({ x: (edges[0].x + edges[1].x) / 2, y: (edges[0].y + edges[1].y) / 2 });
+                            }
+                        }
+                    }
+                }
+                
+                // Etiquetas
+                if (showLabels && points.length > 0) {
+                    // Elegir punto alejado de cargas
+                    let bestPoint = null;
+                    let bestDist = 0;
+                    
+                    for (const p of points) {
+                        let minDist = Infinity;
+                        for (const c of charges) {
+                            const d = Math.sqrt((p.x - c.x)**2 + (p.y - c.y)**2);
+                            if (d < minDist) minDist = d;
+                        }
+                        if (minDist > bestDist && p.x > 50 && p.x < canvas.width - 100 && p.y > 30 && p.y < canvas.height - 30) {
+                            bestDist = minDist;
+                            bestPoint = p;
+                        }
+                    }
+                    
+                    if (bestPoint && bestDist > 60) {
+                        const absV = Math.abs(targetV);
+                        let label;
+                        if (absV >= 1e6) label = (targetV/1e6).toFixed(0) + 'MV';
+                        else if (absV >= 1e3) label = (targetV/1e3).toFixed(0) + 'kV';
+                        else if (absV >= 1) label = targetV.toFixed(0) + 'V';
+                        else label = '0V';
+                        
+                        ctx.font = '11px JetBrains Mono';
+                        ctx.fillStyle = targetV > 0 ? '#ff9999' : targetV < 0 ? '#99aaff' : '#999';
+                        ctx.fillText(label, bestPoint.x + 5, bestPoint.y - 5);
+                    }
+                }
+            }
+        }
+        
+        function drawCharges() {
+            for (const c of charges) {
+                // Glow
+                const gradient = ctx.createRadialGradient(c.x, c.y, 0, c.x, c.y, 35);
+                const color = c.q > 0 ? 'rgba(255, 107, 107,' : 'rgba(78, 205, 196,';
+                gradient.addColorStop(0, color + '0.6)');
+                gradient.addColorStop(1, color + '0)');
+                ctx.fillStyle = gradient;
+                ctx.beginPath();
+                ctx.arc(c.x, c.y, 35, 0, Math.PI * 2);
+                ctx.fill();
+                
+                // Círculo
+                ctx.fillStyle = c.q > 0 ? '#ff6b6b' : '#4ecdc4';
+                ctx.strokeStyle = '#fff';
+                ctx.lineWidth = 2;
+                ctx.beginPath();
+                ctx.arc(c.x, c.y, 16, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.stroke();
+                
+                // Símbolo
+                ctx.fillStyle = '#fff';
+                ctx.font = 'bold 18px JetBrains Mono';
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'middle';
+                ctx.fillText(c.q > 0 ? '+' : '−', c.x, c.y);
+            }
+        }
+        
+        // Controles
+        function setChargeType(type) {
+            chargeType = type;
+            document.getElementById('btn-positive').classList.toggle('active', type > 0);
+            document.getElementById('btn-negative').classList.toggle('active', type < 0);
+        }
+        
+        function updateChargeValue() {
+            chargeMagnitude = parseFloat(document.getElementById('charge-slider').value);
+            document.getElementById('charge-value').textContent = chargeMagnitude.toFixed(1) + ' μC';
+        }
+        
+        function updateLinesCount() {
+            numEquipotLines = parseInt(document.getElementById('lines-slider').value);
+            document.getElementById('lines-value').textContent = numEquipotLines;
+            draw();
+        }
+        
+        function toggleGradient() {
+            showGradient = !showGradient;
+            document.getElementById('toggle-gradient').classList.toggle('active', showGradient);
+            draw();
+        }
+        
+        function toggleEquipotentials() {
+            showEquipotentials = !showEquipotentials;
+            document.getElementById('toggle-equipot').classList.toggle('active', showEquipotentials);
+            draw();
+        }
+        
+        function toggleLabels() {
+            showLabels = !showLabels;
+            document.getElementById('toggle-labels').classList.toggle('active', showLabels);
+            draw();
+        }
+        
+        function clearCharges() {
+            charges = [];
+            needsGradientUpdate = true;
+            updateUI();
+            draw();
+        }
+        
+        function updateUI() {
+            document.getElementById('num-charges').textContent = charges.length;
+            const net = charges.reduce((sum, c) => sum + c.q, 0);
+            document.getElementById('net-charge').textContent = net.toFixed(1) + ' μC';
+        }
+        
+        init();
+    </script>
+</body>
+</html>
